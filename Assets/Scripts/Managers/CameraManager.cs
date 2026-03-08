@@ -14,7 +14,7 @@ public class CameraManager : MonoBehaviour
     void Start()
     {
         buttons = GetComponentsInChildren<ButtonCamera>().ToList();
-        
+
         //we give the index to each room at beginning to save complexity later on
         for(int i = 0; i < buttons.Count; i++)
         {
@@ -23,7 +23,7 @@ public class CameraManager : MonoBehaviour
 
         currentActive = buttons[0];
         currentActive.turnOnColor();
-        roomsManager = FindAnyObjectByType<RoomsManager>();   
+        roomsManager = FindAnyObjectByType<RoomsManager>();
         foreach(ButtonCamera b in buttons)
         {
             b.button.onClick.AddListener(() => setNewRoomCamera(b, b.IndexOfRoom));
@@ -33,7 +33,7 @@ public class CameraManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 
     public void activateShowing()
