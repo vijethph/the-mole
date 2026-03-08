@@ -10,7 +10,7 @@ public class RoomsManager : MonoBehaviour
     private List<Room> rooms;
     CinemachineVirtualCamera currentRoom;
     // Start is called before the first frame update
-    void Awake()
+    void Start()
     {
         rooms = GetComponentsInChildren<Room>().ToList();
         currentRoom = rooms[0].Camera;
