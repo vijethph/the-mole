@@ -9,7 +9,7 @@ namespace FalseAlarm.Player
     /// <summary>Tracks the Thief's current high-level state.</summary>
     public enum ThiefState { Normal, Caught, KnockoutWindow }
 
-    public class ThiefController : MonoBehaviour
+    public class ThiefController : BasePlayer
     {
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 5f;
@@ -21,8 +21,10 @@ namespace FalseAlarm.Player
         /// <summary>True when the Thief has non-zero input this frame.</summary>
         public bool IsMoving => _inputDirection != Vector2.zero;
 
-        private void Start()
+        protected override void Awake()
         {
+            intesityOfGlobal = 1f;
+            base.Awake();
             _rb = GetComponent<Rigidbody2D>();
         }
 
@@ -33,6 +35,19 @@ namespace FalseAlarm.Player
             float h = Input.GetAxisRaw("Horizontal");
             float v = Input.GetAxisRaw("Vertical");
             _inputDirection = new Vector2(h, v).normalized; // normalized prevents faster diagonal movement
+        }
+
+        public override void setUp()
+        {
+            base.setUp();
+            SetInputEnabled(true);
+            Debug.Log("Entering Thief Setup");
+        }
+
+        public override void block()
+        {
+            base.block();
+            SetInputEnabled(false);
         }
 
         private void FixedUpdate()
