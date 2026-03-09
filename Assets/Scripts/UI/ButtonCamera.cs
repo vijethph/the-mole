@@ -6,25 +6,28 @@ using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class ButtonCamera : MonoBehaviour
+namespace FalseAlarm.UI
 {
-    public int IndexOfRoom;
-    public Button button;
-    private Image image;
-
-    void Awake()
+    public class ButtonCamera : MonoBehaviour
     {
-        image = GetComponent<Image>();
-        button = GetComponent<Button>();
+        public int IndexOfRoom;
+        public Button button;
+        private Image image;
+
+        void Awake()
+        {
+            image = GetComponent<Image>();
+            button = GetComponent<Button>();
+        }
+
+        public void turnOnColor()
+        {
+            image.color = Color.green;
+        }
+
+        public void turnOffColor()
+        {
+            image.color = Color.white;
+        }
     }
-
-    public void turnOnColor()
-    {
-        image.color = Color.green;
-    }
-
-    public void turnOffColor()
-    {
-        image.color = Color.white;
-    } 
 }

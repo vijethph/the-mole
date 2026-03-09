@@ -28,12 +28,14 @@ namespace FalseAlarm.Guards
         [Header("Investigation")]
         [SerializeField] private float investigateDuration = 10f;
 
-        private enum State { Patrolling, Idle, Investigating, Returning }
+        private enum State { Patrolling, Idle, Investigating, Returning, AlarmResponse }
         private State _state = State.Patrolling;
 
         private int _waypointIndex;
         private Vector2 _investigateTarget;
         private float _investigateTimer;
+        private Vector2 _alarmTarget;
+        private float _alarmSearchTimer;
 
         private Rigidbody2D _rb;
         private float _baseMoveSpeed;
@@ -42,9 +44,9 @@ namespace FalseAlarm.Guards
         private SpriteRenderer _fovRenderer;
 
         // Colour palette for the FOV cone — easily tweak alpha/hue from one place.
-        private static readonly Color FovColorPatrol      = new Color(1.00f, 0.90f, 0.00f, 0.31f); // yellow
+        private static readonly Color FovColorPatrol = new Color(1.00f, 0.90f, 0.00f, 0.31f); // yellow
         private static readonly Color FovColorInvestigate = new Color(1.00f, 0.55f, 0.00f, 0.47f); // orange
-        private static readonly Color FovColorDetected    = new Color(1.00f, 0.12f, 0.12f, 0.71f); // red
+        private static readonly Color FovColorDetected = new Color(1.00f, 0.12f, 0.12f, 0.71f); // red
 
 
         private void Awake()
@@ -63,16 +65,16 @@ namespace FalseAlarm.Guards
 
         private void Start()
         {
-            if (AlarmManager.Instance is not null)
-                AlarmManager.Instance.OnAlarmChanged += OnAlarmEscalated;
+            // if (AlarmManager.Instance is not null)
+            //     AlarmManager.Instance.OnAlarmChanged += OnAlarmEscalated;
 
             // OrderInvestigate(new Vector2(3f, 3f)); // TEST: directly command guard to investigate a point on start
         }
 
         private void OnDestroy()
         {
-            if (AlarmManager.Instance is not null)
-                AlarmManager.Instance.OnAlarmChanged -= OnAlarmEscalated;
+            // if (AlarmManager.Instance is not null)
+            //     AlarmManager.Instance.OnAlarmChanged -= OnAlarmEscalated;
         }
 
         private void FixedUpdate()
@@ -82,10 +84,11 @@ namespace FalseAlarm.Guards
 
             switch (_state)
             {
-                case State.Patrolling:    Patrol();        break;
+                case State.Patrolling: Patrol(); break;
                 case State.Idle:          /* waiting */    break;
-                case State.Investigating: Investigate();   break;
-                case State.Returning:     ReturnToPath();  break;
+                case State.Investigating: Investigate(); break;
+                case State.Returning: ReturnToPath(); break;
+                case State.AlarmResponse: AlarmResponseBehavior(); break;
             }
         }
 
@@ -93,7 +96,7 @@ namespace FalseAlarm.Guards
         {
             if (waypoints is null || waypoints.Length == 0) return;
 
-            Vector2 target    = waypoints[_waypointIndex].position;
+            Vector2 target = waypoints[_waypointIndex].position;
             Vector2 direction = (target - (Vector2)transform.position).normalized;
 
             _rb.velocity = direction * moveSpeed;
@@ -137,9 +140,48 @@ namespace FalseAlarm.Guards
         public void OrderInvestigate(Vector2 targetPosition)
         {
             _investigateTarget = targetPosition;
-            _investigateTimer  = investigateDuration;
-            _state             = State.Investigating;
+            _investigateTimer = investigateDuration;
+            _state = State.Investigating;
             SetFovColour(FovColorInvestigate); // orange cone while investigating
+        }
+
+        // <summary>
+        /// Called by AlarmManager when an alarm is raised.
+        /// Guard sprints to <paramref name="alarmPosition"/> and searches for
+        /// <paramref name="searchDuration"/> seconds before resuming patrol.
+        /// </summary>
+        public void RespondToAlarm(Vector2 alarmPosition, float searchDuration)
+        {
+            _alarmTarget = alarmPosition;
+            _alarmSearchTimer = searchDuration;
+            _state = State.AlarmResponse;
+            SetFovColour(FovColorDetected); // red cone during alarm response
+        }
+
+        private void AlarmResponseBehavior()
+        {
+            float distToTarget = Vector2.Distance(transform.position, _alarmTarget);
+
+            if (distToTarget > waypointThreshold)
+            {
+                // Sprint to alarm source.
+                Vector2 direction = (_alarmTarget - (Vector2)transform.position).normalized;
+                _rb.velocity = direction * (moveSpeed * 1.5f); // sprint speed
+                FaceDirection(direction);
+            }
+            else
+            {
+                // Arrived — search in place for searchDuration.
+                _rb.velocity = Vector2.zero;
+                _alarmSearchTimer -= Time.fixedDeltaTime;
+
+                if (_alarmSearchTimer <= 0f)
+                {
+                    // Search done — resume patrol from nearest waypoint.
+                    _state = State.Returning;
+                    SetFovColour(FovColorPatrol);
+                }
+            }
         }
 
         private void ReturnToPath()
@@ -151,7 +193,7 @@ namespace FalseAlarm.Guards
 
         private int FindNearestWaypoint()
         {
-            int nearest   = 0;
+            int nearest = 0;
             float minDist = float.MaxValue;
 
             for (int i = 0; i < waypoints.Length; i++)
@@ -174,8 +216,8 @@ namespace FalseAlarm.Guards
                 if (!hit.CompareTag("Thief")) continue;
 
                 // 2. Angle check: is the thief inside the guard's forward cone?
-                Vector2 dirToThief   = (hit.transform.position - transform.position).normalized;
-                float   angleToThief = Vector2.Angle(transform.up, dirToThief);
+                Vector2 dirToThief = (hit.transform.position - transform.position).normalized;
+                float angleToThief = Vector2.Angle(transform.up, dirToThief);
 
                 if (angleToThief > visionAngle / 2f) continue;
 
@@ -194,25 +236,10 @@ namespace FalseAlarm.Guards
         private void OnThiefDetected(ThiefController thief)
         {
             if (thief is null) return;
-
             Debug.Log("[GuardAI] Thief detected!");
-            SetFovColour(FovColorDetected); // flash cone red on detection
-            AlarmManager.Instance.EscalateAlarm();
-            thief.OnCaught();
+            SetFovColour(FovColorDetected);
+            thief.OnCaught(); // floor restart only — no alarm raised
         }
-
-
-        /// <summary>Increases patrol speed proportional to the alarm level.</summary>
-        public void OnAlarmEscalated(AlarmManager.AlarmState newState)
-        {
-            moveSpeed = newState switch
-            {
-                AlarmManager.AlarmState.Partial => _baseMoveSpeed * 1.25f,
-                AlarmManager.AlarmState.Full    => _baseMoveSpeed * 1.5f,
-                _                               => _baseMoveSpeed
-            };
-        }
-
 
         /// <summary>
         /// Sets the FOV cone tint colour. No-ops safely if the child is missing.
@@ -237,8 +264,8 @@ namespace FalseAlarm.Guards
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(transform.position, visionRange);
 
-            float halfAngle  = visionAngle / 2f;
-            Vector3 leftEdge  = Quaternion.Euler(0f, 0f,  halfAngle) * transform.up * visionRange;
+            float halfAngle = visionAngle / 2f;
+            Vector3 leftEdge = Quaternion.Euler(0f, 0f, halfAngle) * transform.up * visionRange;
             Vector3 rightEdge = Quaternion.Euler(0f, 0f, -halfAngle) * transform.up * visionRange;
             Gizmos.color = Color.red;
             Gizmos.DrawLine(transform.position, transform.position + leftEdge);

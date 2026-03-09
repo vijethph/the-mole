@@ -5,39 +5,42 @@ using UnityEngine.UI;
 using UnityEngine.Events;
 using FalseAlarm.Player;
 
-public class PlayerManager: MonoBehaviour
+namespace FalseAlarm.Managers
 {
-
-    Mole mole;
-    ThiefController thief;
-    BasePlayer playerActive;
-
-    public void Start()
+    public class PlayerManager : MonoBehaviour
     {
-        mole = FindAnyObjectByType<Mole>();
-        mole.block(); // we need to block this one or thief depending on whic one we start with
-        
-        thief = FindAnyObjectByType<ThiefController>();
 
-        setCharacter(thief);        
-    }
-    
-    public void changeCharacter()
-    {
-        if (playerActive is ThiefController)
+        Mole mole;
+        ThiefController thief;
+        BasePlayer playerActive;
+
+        public void Start()
         {
-            setCharacter(mole);
+            mole = FindAnyObjectByType<Mole>();
+            // mole.block(); // we need to block this one or thief depending on whic one we start with
+
+            thief = FindAnyObjectByType<ThiefController>();
+
+            setCharacter(thief);
         }
-        else
-            setCharacter(thief);        
-    }
 
-    public void setCharacter(BasePlayer player)
-    {
-        if(playerActive)
-            playerActive.block();
-        playerActive = player;
-        playerActive.setUp();
-    }
+        public void changeCharacter()
+        {
+            if (playerActive is ThiefController)
+            {
+                setCharacter(mole);
+            }
+            else
+                setCharacter(thief);
+        }
 
+        public void setCharacter(BasePlayer player)
+        {
+            if (playerActive)
+                playerActive.block();
+            playerActive = player;
+            playerActive.setUp();
+        }
+
+    }
 }

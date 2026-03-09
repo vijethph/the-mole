@@ -2,66 +2,167 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using FalseAlarm.Managers;
 
-public class CameraInRoom : MonoBehaviour
+namespace FalseAlarm.Miscellaneous
 {
-    Light2D freeform;
-
-    [SerializeField] private float size = 5;
-    [SerializeField] private float coneAngle = 45f;
-
-    void Start()
+    public class CameraInRoom : MonoBehaviour
     {
-        freeform = GetComponentInChildren<Light2D>();
-        SetupConeLight();
-    }
+        Light2D freeform;
 
-    void SetupConeLight()
-    {
-        freeform.lightType = Light2D.LightType.Freeform;
+        [SerializeField] private float size = 5;
+        [SerializeField] private float coneAngle = 45f;
 
-        float halfAngle = coneAngle / 2f;
-        float angleStep = coneAngle / 20f;
-        List<Vector3> points = new List<Vector3>
+        [Header("Sweep Rotation")]
+        [SerializeField] private float sweepSpeed = 30f;        // degrees per second
+        [SerializeField] private float sweepMinAngle = -60f;    // left limit in local Z degrees
+        [SerializeField] private float sweepMaxAngle =  60f;    // right limit in local Z degrees
+
+        private float _currentAngle = 0f;
+        private bool  _sweepingRight = true;
+
+        [Header("Malfunction")]
+        [SerializeField] public bool IsMalfunctioning;
+
+        private bool _isDisabled;
+
+        [Header("Detection")]
+        [SerializeField] private float detectionRange = 10f;
+        [SerializeField] private LayerMask playerLayer;   // assign "Player" layer
+        [SerializeField] private LayerMask obstacleLayer; // assign "Walls" layer (cameras ignore partitions)
+
+        void Start()
+        {
+            freeform = GetComponentInChildren<Light2D>();
+            SetupConeLight();
+        }
+
+        private void Update()
+        {
+            if (_isDisabled) return;
+            SweepRotation();
+            CheckForThief();
+        }
+
+        private void SweepRotation()
+        {
+            _currentAngle += (_sweepingRight ? 1f : -1f) * sweepSpeed * Time.deltaTime;
+
+            if (_currentAngle >= sweepMaxAngle) { _currentAngle = sweepMaxAngle; _sweepingRight = false; }
+            if (_currentAngle <= sweepMinAngle) { _currentAngle = sweepMinAngle; _sweepingRight = true;  }
+
+            transform.rotation = Quaternion.Euler(0f, 0f, _currentAngle);
+        }
+
+        private void CheckForThief()
+        {
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, detectionRange, playerLayer);
+
+            foreach (Collider2D hit in hits)
+            {
+                if (!hit.CompareTag("Thief")) continue;
+
+                Vector2 dirToThief = (hit.transform.position - transform.position).normalized;
+                float angleToThief = Vector2.Angle(transform.up, dirToThief);
+
+                if (angleToThief > coneAngle / 2f) continue;
+
+                // NOTE: cameras ignore partitions, so we only raycast against Walls.
+                RaycastHit2D ray = Physics2D.Raycast(
+                    transform.position, dirToThief, detectionRange, obstacleLayer);
+
+                bool clear = ray.collider is null || ray.collider.CompareTag("Thief");
+
+                if (clear)
+                    OnThiefSpotted(hit.transform.position);
+            }
+        }
+
+        private void OnThiefSpotted(Vector2 thiefPosition)
+        {
+            // SPEC RULE: cameras do NOT trigger alarms. Detection is mole-vision only.
+            // Do NOT call AlarmManager here.
+            Debug.Log("[CameraInRoom] Thief spotted on camera — mole notified.");
+            // TODO: highlight the partition in the mole admin console UI.
+        }
+
+        /// <summary>
+        /// Temporarily disables this camera. Called by mole's DisableCamera action.
+        /// If <see cref="IsMalfunctioning"/>, deterministically fails and charges the higher trust cost.
+        /// </summary>
+        public void DisableForDuration(float duration)
+        {
+            if (IsMalfunctioning)
+            {
+                GameManager.Instance.OnMalfunctionDetected("Camera");
+                TrustManager.Instance.ApplyMoleActionCost(false); // -25 trust
+                return;
+            }
+
+            StartCoroutine(DisableCoroutine(duration));
+            TrustManager.Instance.ApplyMoleActionCost(true); // -5 trust
+        }
+
+        private System.Collections.IEnumerator DisableCoroutine(float duration)
+        {
+            _isDisabled = true;
+            // Hide the URP light cone visually.
+            var light = GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>();
+            if (light is not null) light.enabled = false;
+
+            yield return new WaitForSeconds(duration);
+
+            _isDisabled = false;
+            if (light is not null) light.enabled = true;
+        }
+
+        void SetupConeLight()
+        {
+            freeform.lightType = Light2D.LightType.Freeform;
+
+            float halfAngle = coneAngle / 2f;
+            float angleStep = coneAngle / 20f;
+            List<Vector3> points = new List<Vector3>
         {
             Vector3.zero
         };
 
-        for (float angle = -halfAngle; angle <= halfAngle; angle += angleStep)
-        {
-            float rad = Mathf.Deg2Rad * angle;
-            Vector3 dir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
-            dir = dir*size;
-            points.Add(dir);
+            for (float angle = -halfAngle; angle <= halfAngle; angle += angleStep)
+            {
+                float rad = Mathf.Deg2Rad * angle;
+                Vector3 dir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
+                dir = dir * size;
+                points.Add(dir);
+            }
+
+            freeform.SetShapePath(points.ToArray());
         }
 
-        freeform.SetShapePath(points.ToArray());
-    }
-
-    void OnDrawGizmos()
-    {
-        Gizmos.color = Color.yellow;
-        float halfAngle = coneAngle / 2f;
-
-        Vector3 origin = transform.position;
-        Vector3 upDir = transform.up*size;
-
-        Vector3 leftEdge = Quaternion.Euler(0, 0, halfAngle) * upDir;
-        Vector3 rightEdge = Quaternion.Euler(0, 0, -halfAngle) * upDir;
-
-        Gizmos.DrawRay(origin, leftEdge);
-        Gizmos.DrawRay(origin, rightEdge);
-
-        int arcSegments = 20;
-        float angleStep = coneAngle / arcSegments;
-        Vector3 prevPoint = origin + Quaternion.Euler(0, 0, halfAngle) * upDir;
-
-        for (int i = 1; i <= arcSegments; i++)
+        void OnDrawGizmos()
         {
-            float angle = halfAngle - (i * angleStep);
-            Vector3 nextPoint = origin + Quaternion.Euler(0, 0, angle) * upDir;
-            Gizmos.DrawLine(prevPoint, nextPoint);
-            prevPoint = nextPoint;
+            Gizmos.color = Color.yellow;
+            float halfAngle = coneAngle / 2f;
+
+            Vector3 origin = transform.position;
+            Vector3 upDir = transform.up * size;
+
+            Vector3 leftEdge = Quaternion.Euler(0, 0, halfAngle) * upDir;
+            Vector3 rightEdge = Quaternion.Euler(0, 0, -halfAngle) * upDir;
+
+            Gizmos.DrawRay(origin, leftEdge);
+            Gizmos.DrawRay(origin, rightEdge);
+
+            int arcSegments = 20;
+            float angleStep = coneAngle / arcSegments;
+            Vector3 prevPoint = origin + Quaternion.Euler(0, 0, halfAngle) * upDir;
+
+            for (int i = 1; i <= arcSegments; i++)
+            {
+                float angle = halfAngle - (i * angleStep);
+                Vector3 nextPoint = origin + Quaternion.Euler(0, 0, angle) * upDir;
+                Gizmos.DrawLine(prevPoint, nextPoint);
+                prevPoint = nextPoint;
+            }
         }
     }
 }

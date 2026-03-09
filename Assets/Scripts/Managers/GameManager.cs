@@ -48,6 +48,9 @@ namespace FalseAlarm.Managers
         public void OnThiefCaught()
         {
             Debug.Log("[GameManager] Thief caught! Restarting floor.");
+            // Reset subsystems before scene reload so event subscribers clean up.
+            AlarmManager.Instance?.ResetAlarm();
+            TrustManager.Instance?.ResetTrust();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

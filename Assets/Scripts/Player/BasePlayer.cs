@@ -1,18 +1,22 @@
 using UnityEngine;
+using FalseAlarm.Managers;
 
-public class BasePlayer: MonoBehaviour
+namespace FalseAlarm.Player
 {
-    protected float intesityOfGlobal;
-    protected LightManager lightManager;
-
-    protected virtual void Awake()
+    public class BasePlayer : MonoBehaviour
     {
-        lightManager = FindAnyObjectByType<LightManager>();
-    }
+        protected float intesityOfGlobal;
+        protected LightManager lightManager;
 
-    public virtual void setUp()
-    {
-        lightManager.changeIntensityGlobal(intesityOfGlobal);
+        protected virtual void Awake()
+        {
+            lightManager = FindAnyObjectByType<LightManager>();
+        }
+
+        public virtual void setUp()
+        {
+            lightManager.changeIntensityGlobal(intesityOfGlobal);
+        }
+        public virtual void block() { }
     }
-    public virtual void block(){}
 }
