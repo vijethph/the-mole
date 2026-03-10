@@ -60,6 +60,7 @@ namespace FalseAlarm.Managers
 
         public void setNewRoomCamera(ButtonCamera button, int roomIndex)
         {
+            Debug.Log("Entered camera manager");
             currentActive.turnOffColor();
             button.turnOnColor();
             currentActive = button;
