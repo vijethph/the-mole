@@ -17,7 +17,7 @@ namespace FalseAlarm.Managers
         public void Start()
         {
             mole = FindAnyObjectByType<Mole>();
-            // mole.block(); // we need to block this one or thief depending on whic one we start with
+            mole.block(); // we need to block this one or thief depending on whic one we start with
 
             thief = FindAnyObjectByType<ThiefController>();
 
