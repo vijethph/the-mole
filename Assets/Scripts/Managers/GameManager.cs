@@ -22,6 +22,11 @@ namespace FalseAlarm.Managers
             else
                 Destroy(gameObject);
         }
+        private void Start()
+        {
+            Debug.Log(AudioManager.Instance);
+            AudioManager.Instance.playMusic("MainMusic");
+        }
 
         /// <summary>Called by Safe when the Thief successfully opens it.</summary>
         public void OnSafeOpened()
