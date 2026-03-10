@@ -32,8 +32,10 @@ namespace FalseAlarm.Managers
 
         public void setRoom(int i)
         {
+            Debug.Log($"Entering setup Room in Room Manager: {i}");
+
             currentRoom.Priority = 0;
-            CinemachineVirtualCamera current = rooms[i].Camera;
+            currentRoom = rooms[i].Camera;
             currentRoom.Priority = 10;
             currentRoomIndex = i;
         }
