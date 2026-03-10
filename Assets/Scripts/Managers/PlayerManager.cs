@@ -17,27 +17,59 @@ namespace FalseAlarm.Managers
         public void Start()
         {
             mole = FindAnyObjectByType<Mole>();
-            mole.block(); // we need to block this one or thief depending on whic one we start with
-
             thief = FindAnyObjectByType<ThiefController>();
 
-            setCharacter(thief);
+            if (mole is not null)
+                mole.block();
+
+            if (thief is not null)
+                setCharacter(thief);
+            else if (mole is not null)
+                setCharacter(mole);
+            else
+                Debug.LogError("[PlayerManager] No ThiefController or Mole found in scene.");
         }
 
         public void changeCharacter()
         {
+            if (playerActive is null)
+            {
+                Debug.LogWarning("[PlayerManager] Cannot switch character: no active player.");
+                return;
+            }
+
             if (playerActive is ThiefController)
             {
+                if (mole is null)
+                {
+                    Debug.LogWarning("[PlayerManager] Cannot switch to Mole: missing Mole in scene.");
+                    return;
+                }
+
                 setCharacter(mole);
+                return;
             }
-            else
-                setCharacter(thief);
+
+            if (thief is null)
+            {
+                Debug.LogWarning("[PlayerManager] Cannot switch to Thief: missing ThiefController in scene.");
+                return;
+            }
+
+            setCharacter(thief);
         }
 
         public void setCharacter(BasePlayer player)
         {
+            if (player is null)
+            {
+                Debug.LogWarning("[PlayerManager] setCharacter received null player.");
+                return;
+            }
+
             if (playerActive)
                 playerActive.block();
+
             playerActive = player;
             playerActive.setUp();
         }

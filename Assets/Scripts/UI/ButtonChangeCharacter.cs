@@ -14,17 +14,21 @@ namespace FalseAlarm.UI
         void Start()
         {
             image = GetComponentInChildren<Image>();
-            image.color = Color.red;
+            if (image is not null)
+                image.color = Color.red;
         }
 
         public void change()
         {
-            if (image.color == Color.red)
-                image.color = Color.green;
-            else
-                image.color = Color.red;
+            if (image is not null)
+            {
+                if (image.color == Color.red)
+                    image.color = Color.green;
+                else
+                    image.color = Color.red;
+            }
 
-            changeCharacter.Invoke();
+            changeCharacter?.Invoke();
         }
     }
 }

@@ -15,7 +15,6 @@ namespace FalseAlarm.Managers
         CinemachineVirtualCamera currentRoom;
 
 
-
         // Start is called before the first frame update
         void Start()
         {

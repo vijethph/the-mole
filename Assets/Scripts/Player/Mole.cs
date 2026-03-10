@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 using FalseAlarm.Managers;
 using FalseAlarm.Miscellaneous;
 using FalseAlarm.Guards;
+using FalseAlarm.UI;
 
 
 namespace FalseAlarm.Player
@@ -21,12 +22,6 @@ namespace FalseAlarm.Player
             base.Awake();
         }
 
-        void Update()
-        {
-            //if(){}
-
-        }
-
         public override void setUp()
         {
             base.setUp();
@@ -36,7 +31,17 @@ namespace FalseAlarm.Player
         public override void block()
         {
             base.block();
-            associatedMoleObjects.ForEach(x => x.SetActive(false));
+
+            foreach (GameObject obj in associatedMoleObjects)
+            {
+                if (obj is null)
+                    continue;
+
+                if (obj.GetComponentInChildren<ButtonChangeCharacter>(true) is not null)
+                    continue;
+
+                obj.SetActive(false);
+            }
         }
 
         [Header("Camera Disable")]
