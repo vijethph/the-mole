@@ -182,3 +182,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   size: 10
   coneAngle: 45
+  sweepSpeed: 30
+  sweepMinAngle: -60
+  sweepMaxAngle: 60
+  IsMalfunctioning: 0
+  detectionRange: 10
+  playerLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  obstacleLayer:
+    serializedVersion: 2
+    m_Bits: 64

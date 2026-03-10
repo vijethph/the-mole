@@ -3,32 +3,49 @@ using System.Collections.Generic;
 using System.Linq;
 using Cinemachine;
 using UnityEngine;
+using FalseAlarm.Miscellaneous;
 
-public class RoomsManager : MonoBehaviour
+namespace FalseAlarm.Managers
 {
-    [SerializeField]
-    private List<Room> rooms;
-    CinemachineVirtualCamera currentRoom;
-    // Start is called before the first frame update
-    void Start()
+    public class RoomsManager : MonoBehaviour
     {
-        rooms = GetComponentsInChildren<Room>().ToList();
-        currentRoom = rooms[0].Camera;
-        currentRoom.Priority = 10;
+        [SerializeField]
+        private List<Room> rooms;
+        [SerializeField] private int currentRoomIndex;
+        CinemachineVirtualCamera currentRoom;
+
+
+
+        // Start is called before the first frame update
+        void Start()
+        {
+            rooms = GetComponentsInChildren<Room>().ToList();
+            currentRoom = rooms[0].Camera;
+            currentRoom.Priority = 10;
+        }
+
+        // Update is called once per frame
+        void Update()
+        {
+
+        }
+
+        public void setRoom(int i)
+        {
+            currentRoom.Priority = 0;
+            CinemachineVirtualCamera current = rooms[i].Camera;
+            currentRoom.Priority = 10;
+            currentRoomIndex = i;
+        }
+
+        private Room _currentRoomRef;
+
+        public Room GetCurrentRoom()
+        {
+            return rooms.Count > 0 ? rooms[currentRoomIndex] : null;
+        }
+
+
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
-
-    public void setRoom(int i)
-    {
-        currentRoom.Priority = 0;
-        CinemachineVirtualCamera current = rooms[i].Camera;
-        current.Priority = 10;
-    }
-
-    
 }

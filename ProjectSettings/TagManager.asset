@@ -11,6 +11,7 @@ TagManager:
   - Camera
   - Laser
   - LightSwitch
+  - RoomZone
   layers:
   - Default
   - TransparentFX

@@ -2,48 +2,51 @@ using System.Collections;
 using System.Collections.Generic;
 using System;
 using UnityEngine;
+using FalseAlarm.Guards;
 
 
 namespace FalseAlarm.Managers
 {
-    /// <summary>Tracks the floor-wide alarm level and notifies guards when it changes.</summary>
+    /// <summary>
+    /// Binary alarm manager — Idle or Active.
+    /// On alarm all guards sprint to the alarm world position, search for
+    /// <see cref="guardSearchDuration"/> seconds, then resume patrol automatically.
+    /// </summary>
     public class AlarmManager : MonoBehaviour
     {
         public static AlarmManager Instance { get; private set; }
 
-        public enum AlarmState { Idle, Partial, Full }
-
+        public enum AlarmState { Idle, Active }
         public AlarmState CurrentState { get; private set; } = AlarmState.Idle;
 
-        /// <summary>Fired whenever the alarm level changes. Guards subscribe to this.</summary>
+        [Tooltip("How long guards search at the alarm source before resuming patrol. Spec default: 3s.")]
+        [SerializeField] private float guardSearchDuration = 3f;
+
+        /// <summary>Fired when alarm state changes. Subscribers receive the new state.</summary>
         public event Action<AlarmState> OnAlarmChanged;
 
         private void Awake()
         {
-            if (Instance is null)
-                Instance = this;
-            else
-                Destroy(gameObject);
+            if (Instance is null) Instance = this;
+            else Destroy(gameObject);
         }
 
         /// <summary>
-        /// Raises alarm by one level (Idle -> Partial -> Full).
-        /// Called by GuardAI and SecurityCamera on Thief detection.
+        /// Raises a global alarm at <paramref name="worldPosition"/>.
+        /// All guards immediately sprint there and search for <see cref="guardSearchDuration"/> seconds.
+        /// Call from LaserTrap (no trust cost) or Mole RaiseAlarm action (caller applies trust cost).
         /// </summary>
-        public void EscalateAlarm()
+        public void RaiseAlarm(Vector2 worldPosition)
         {
-            CurrentState = CurrentState switch
-            {
-                AlarmState.Idle    => AlarmState.Partial,
-                AlarmState.Partial => AlarmState.Full,
-                _                  => CurrentState
-            };
-
-            Debug.Log($"[AlarmManager] Alarm escalated to {CurrentState}");
+            CurrentState = AlarmState.Active;
+            Debug.Log($"[AlarmManager] Alarm raised at {worldPosition}");
             OnAlarmChanged?.Invoke(CurrentState);
+
+            foreach (GuardAI guard in FindObjectsByType<GuardAI>(FindObjectsSortMode.None))
+                guard.RespondToAlarm(worldPosition, guardSearchDuration);
         }
 
-        /// <summary>Resets alarm to Idle. Call at floor start / restart.</summary>
+        /// <summary>Resets alarm to Idle. Called by GameManager on floor restart.</summary>
         public void ResetAlarm()
         {
             CurrentState = AlarmState.Idle;
