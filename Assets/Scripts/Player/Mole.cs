@@ -16,16 +16,20 @@ namespace FalseAlarm.Player
     {
         [SerializeField] private List<GameObject> associatedMoleObjects = new List<GameObject>(); //list of all objects/button associated with th emole so we can deactivate them
 
+        private RoomsManager roomsManager;
+
         protected override void Awake()
         {
             intesityOfGlobal = 0f;
             base.Awake();
+            roomsManager = FindAnyObjectByType<RoomsManager>();
         }
 
         public override void setUp()
         {
             base.setUp();
             associatedMoleObjects.ForEach(x => x.SetActive(true));
+            roomsManager.setRoom(roomsManager.GetCurrentRoom());
             Debug.Log("Entering Mole Setup");
         }
         public override void block()
