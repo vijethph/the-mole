@@ -55,6 +55,17 @@ namespace FalseAlarm.Managers
             Debug.Log($"[RoomsManager] Startup room index: {currentRoomIndex} (total rooms: {rooms.Count}).");
         }
 
+        public void setRoom(Room room)
+        {
+            int roomIndex = rooms.FindIndex(x => x == room);
+            if(roomIndex == -1)
+            {
+                Debug.LogError("NO ROOM TO CHANGE TO");
+                return;
+            }
+            setRoom(roomIndex);  
+        }
+
         public void setRoom(int i)
         {
             if (rooms is null || rooms.Count == 0)

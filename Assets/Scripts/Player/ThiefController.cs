@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using FalseAlarm.Managers;
+using Cinemachine;
+using UnityEditor;
+using Unity.IO.LowLevel.Unsafe;
 // Handles top-down movement (walk + sprint) and enables/disables player input.
 
 namespace FalseAlarm.Player
@@ -15,6 +18,8 @@ namespace FalseAlarm.Player
         [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private float sprintMultiplier = 1.5f;
 
+        [SerializeField] private CinemachineVirtualCamera camera;
+
         private Rigidbody2D _rb;
         private Vector2 _inputDirection;
 
@@ -26,6 +31,7 @@ namespace FalseAlarm.Player
             intesityOfGlobal = 1f;
             base.Awake();
             _rb = GetComponent<Rigidbody2D>();
+            camera = GetComponentInChildren<CinemachineVirtualCamera>();
         }
 
         private void Update()
@@ -40,6 +46,7 @@ namespace FalseAlarm.Player
         public override void setUp()
         {
             base.setUp();
+            camera.Priority = 20;
             SetInputEnabled(true);
             Debug.Log("Entering Thief Setup");
         }
@@ -47,6 +54,7 @@ namespace FalseAlarm.Player
         public override void block()
         {
             base.block();
+            camera.Priority = 0;
             SetInputEnabled(false);
         }
 
