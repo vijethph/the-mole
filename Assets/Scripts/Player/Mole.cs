@@ -16,11 +16,14 @@ namespace FalseAlarm.Player
     {
         [SerializeField] private List<GameObject> associatedMoleObjects = new List<GameObject>(); //list of all objects/button associated with th emole so we can deactivate them
 
+        [Header("Mole View Lighting")]
+        [SerializeField, Range(0f, 1f)] private float moleGlobalLightIntensity = 0.25f;
+
         private RoomsManager roomsManager;
 
         protected override void Awake()
         {
-            intesityOfGlobal = 0f;
+            intesityOfGlobal = Mathf.Clamp01(moleGlobalLightIntensity);
             base.Awake();
             roomsManager = FindAnyObjectByType<RoomsManager>();
         }
