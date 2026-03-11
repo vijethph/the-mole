@@ -19,6 +19,8 @@ namespace FalseAlarm.Managers
             mole = FindAnyObjectByType<Mole>();
             thief = FindAnyObjectByType<ThiefController>();
 
+            Debug.Log($"[PlayerManager] Start - Thief found: {thief is not null}, Mole found: {mole is not null}");
+
             if (mole is not null)
                 mole.block();
 
@@ -32,6 +34,8 @@ namespace FalseAlarm.Managers
 
         public void changeCharacter()
         {
+            Debug.Log($"[PlayerManager] changeCharacter requested. Current active: {playerActive?.GetType().Name ?? "None"}");
+
             if (playerActive is null)
             {
                 Debug.LogWarning("[PlayerManager] Cannot switch character: no active player.");
@@ -72,6 +76,8 @@ namespace FalseAlarm.Managers
 
             playerActive = player;
             playerActive.setUp();
+
+            Debug.Log($"[PlayerManager] Active character set to: {playerActive.GetType().Name}");
         }
 
     }

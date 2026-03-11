@@ -24,7 +24,8 @@ public class AudioManager : MonoBehaviour
         }
         Instance = this;
 
-        DontDestroyOnLoad(gameObject);
+        GameObject persistentRoot = transform.root.gameObject;
+        DontDestroyOnLoad(persistentRoot);
     }
 
 
