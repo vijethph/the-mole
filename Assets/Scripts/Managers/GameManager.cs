@@ -25,7 +25,15 @@ namespace FalseAlarm.Managers
         private void Start()
         {
             Debug.Log(AudioManager.Instance);
-            AudioManager.Instance.playMusic("MainMusic");
+
+            if (AudioManager.Instance is not null)
+            {
+                AudioManager.Instance.playMusic("MainMusic");
+            }
+            else
+            {
+                Debug.LogWarning("[GameManager] AudioManager instance not found in this scene.");
+            }
         }
 
         /// <summary>Called by Safe when the Thief successfully opens it.</summary>
