@@ -29,7 +29,7 @@ public class AudioManager : MonoBehaviour
     }
 
 
-    private void playSFX(String name)
+    public void playSFX(String name)
     {
         Sound sound = SfxSounds.Find(x => x.name == name);
 
@@ -42,7 +42,7 @@ public class AudioManager : MonoBehaviour
         sfxSource.clip = sound.clip;
         sfxSource.Play();
     }
-       public void playMusic(String name)
+    public void playMusic(String name)
     {
         Sound sound = MusicSounds.Find(x => x.name == name);
 
@@ -55,4 +55,26 @@ public class AudioManager : MonoBehaviour
         musicSource.clip = sound.clip;
         musicSource.Play();
     }
+
+    public void changeSFXVolume(float newVolume)
+    {
+        sfxSource.volume = newVolume;
+    }
+
+    public void changeMusicVolume(float newVolume)
+    {
+        musicSource.volume = newVolume;
+    }
+
+
+    public float getMusicVolume()
+    {
+        return musicSource.volume;
+    }
+
+    public float getSFXVolume()
+    {
+        return sfxSource.volume;
+    }
+
 }
