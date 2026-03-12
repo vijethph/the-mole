@@ -15,6 +15,9 @@ namespace FalseAlarm.Managers
 
         private bool _safeOpened;
 
+        private CompleteFloorMenu completeMenu;
+        private GameOverMenu gameOverMenu;
+
         private void Awake()
         {
             if (Instance is null)
@@ -25,7 +28,16 @@ namespace FalseAlarm.Managers
         private void Start()
         {
             Debug.Log(AudioManager.Instance);
-
+            completeMenu= FindAnyObjectByType<CompleteFloorMenu>();
+            gameOverMenu = FindAnyObjectByType<GameOverMenu>();
+            if(completeMenu is null)
+            {
+                Debug.LogWarning("No Complete Floor Canvas, this could be a problem or intentional");
+            }
+            if(gameOverMenu is null)
+            {
+                Debug.LogWarning("No GameOver Canvas, this could be a problem or intentional");
+            }
             if (AudioManager.Instance is not null)
             {
                 AudioManager.Instance.playMusic("MainMusic");
@@ -54,6 +66,7 @@ namespace FalseAlarm.Managers
             }
 
             Debug.Log("[GameManager] Floor complete!");
+            completeMenu.OpenMenu();
             // TODO: load next floor scene or show level-complete screen
         }
 

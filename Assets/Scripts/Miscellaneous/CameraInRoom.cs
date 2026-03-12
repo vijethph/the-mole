@@ -18,6 +18,7 @@ namespace FalseAlarm.Miscellaneous
         [SerializeField] private float sweepMinAngle = -60f;    // left limit in local Z degrees
         [SerializeField] private float sweepMaxAngle =  60f;    // right limit in local Z degrees
 
+        private float _baseAngle;
         private float _currentAngle = 0f;
         private bool  _sweepingRight = true;
 
@@ -34,6 +35,8 @@ namespace FalseAlarm.Miscellaneous
         void Start()
         {
             freeform = GetComponentInChildren<Light2D>();
+            _currentAngle = 0;
+            _baseAngle = transform.eulerAngles.z;
             SetupConeLight();
         }
 
@@ -51,7 +54,9 @@ namespace FalseAlarm.Miscellaneous
             if (_currentAngle >= sweepMaxAngle) { _currentAngle = sweepMaxAngle; _sweepingRight = false; }
             if (_currentAngle <= sweepMinAngle) { _currentAngle = sweepMinAngle; _sweepingRight = true;  }
 
-            transform.rotation = Quaternion.Euler(0f, 0f, _currentAngle);
+            float targetAngle = _baseAngle + _currentAngle;
+
+            transform.rotation = Quaternion.Euler(0f, 0f, targetAngle);
         }
 
         private void CheckForThief()
