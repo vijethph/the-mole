@@ -4,7 +4,6 @@ using System.Linq;
 using Cinemachine;
 using UnityEngine;
 using FalseAlarm.Miscellaneous;
-using FalseAlarm.Player;
 
 namespace FalseAlarm.Managers
 {
@@ -42,17 +41,10 @@ namespace FalseAlarm.Managers
                 room.Camera.Priority = 0;
             }
 
-            int startupIndex = 0;
-            ThiefController thief = FindAnyObjectByType<ThiefController>();
-            if (thief is not null)
-            {
-                int indexFromThiefPosition = FindRoomIndexContainingPosition(thief.transform.position);
-                if (indexFromThiefPosition >= 0)
-                    startupIndex = indexFromThiefPosition;
-            }
-
-            setRoom(startupIndex);
-            Debug.Log($"[RoomsManager] Startup room index: {currentRoomIndex} (total rooms: {rooms.Count}).");
+            // Always start with the first room (index 0 = Room_EntryHall).
+            // The Cinemachine Brain will immediately lock to its virtual camera.
+            setRoom(0);
+            Debug.Log($"[RoomsManager] Startup room: '{rooms[0].name}' (total rooms: {rooms.Count}).");
         }
 
         public void setRoom(Room room)
@@ -63,7 +55,7 @@ namespace FalseAlarm.Managers
                 Debug.LogError("NO ROOM TO CHANGE TO");
                 return;
             }
-            setRoom(roomIndex);  
+            setRoom(roomIndex);
         }
 
         public void setRoom(int i)
@@ -104,40 +96,7 @@ namespace FalseAlarm.Managers
             return rooms is not null && rooms.Count > 0 ? rooms[currentRoomIndex] : null;
         }
 
-        /// <summary>
-        /// Returns the index of the first room whose Collider2D bounds contain <paramref name="worldPosition"/>.
-        /// Returns -1 when no room contains the position.
-        /// NOTE: Room GameObjects do not carry a Renderer, so Renderer bounds are intentionally not used.
-        /// </summary>
-        private int FindRoomIndexContainingPosition(Vector2 worldPosition)
-        {
-            for (int index = 0; index < rooms.Count; index++)
-            {
-                Room room = rooms[index];
-                if (room is null)
-                    continue;
 
-                // First try a Collider2D directly on the Room GO, then walk children.
-                Collider2D col = room.GetComponent<Collider2D>();
-                if (col is null)
-                    col = room.GetComponentInChildren<Collider2D>();
-
-                if (col is null)
-                {
-                    Debug.LogWarning($"[RoomsManager] Room '{room.name}' has no Collider2D; cannot test bounds. Add a BoxCollider2D to the Room GameObject to enable startup-room detection.");
-                    continue;
-                }
-
-                if (col.bounds.Contains(worldPosition))
-                {
-                    Debug.Log($"[RoomsManager] Thief is inside room '{room.name}' (index {index}).");
-                    return index;
-                }
-            }
-
-            Debug.LogWarning($"[RoomsManager] Thief position {worldPosition} is not inside any room collider. Defaulting to room 0.");
-            return -1;
-        }
 
 
     }
