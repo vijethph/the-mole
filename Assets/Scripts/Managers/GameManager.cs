@@ -1,7 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using FalseAlarm.Guards;
+using FalseAlarm.UI;
 
 // Central coordinator for win/lose/restart flows.
 // Singleton — one instance per floor scene. Other systems hook into this via Instance.
@@ -15,30 +20,127 @@ namespace FalseAlarm.Managers
 
         private bool _safeOpened;
 
-        private CompleteFloorMenu completeMenu;
-        private GameOverMenu gameOverMenu;
+        [SerializeField] private CompleteFloorMenu completeMenu;
+        [SerializeField] private GameOverMenu gameOverMenu;
+        [Header("Floor Progression")]
+        [SerializeField] private List<string> floorSceneOrder = new() { "Floor1", "Floor2", "Floor3", "Floor4", "Floor5" };
+        [SerializeField] private string gameCompleteSceneName = "GameComplete";
+        private bool _isResolvingThiefCaught;
+        private bool _knockoutEscapeAvailable;
+        private bool _isGameOverUiOpen;
 
         private void Awake()
         {
-            if (Instance is null)
+            if (Instance == null)
                 Instance = this;
             else
                 Destroy(gameObject);
+
+            EnsureSingleEventSystem();
+        }
+
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            EnsureSingleEventSystem();
+            ResolveUiMenus();
+        }
+
+        private void ResolveUiMenus()
+        {
+            if (completeMenu == null)
+                completeMenu = FindSceneObjectIncludingInactive<CompleteFloorMenu>() ??
+                               FindAnyObjectByType<CompleteFloorMenu>();
+
+            if (gameOverMenu == null)
+                gameOverMenu = FindSceneObjectIncludingInactive<GameOverMenu>() ??
+                               FindAnyObjectByType<GameOverMenu>();
+        }
+
+        private static T FindSceneObjectIncludingInactive<T>() where T : Component
+        {
+            Scene activeScene = SceneManager.GetActiveScene();
+            T[] candidates = Resources.FindObjectsOfTypeAll<T>();
+
+            foreach (T candidate in candidates)
+            {
+                if (candidate is null)
+                    continue;
+
+                GameObject gameObject = candidate.gameObject;
+                if (!gameObject.scene.IsValid() || gameObject.scene != activeScene)
+                    continue;
+
+                return candidate;
+            }
+
+            return null;
+        }
+
+        private void EnsureSingleEventSystem()
+        {
+            EventSystem[] systems = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+            if (systems.Length <= 1)
+                return;
+
+            Scene activeScene = SceneManager.GetActiveScene();
+            EventSystem keep = systems.FirstOrDefault(system => system.gameObject.scene == activeScene) ?? systems[0];
+
+            foreach (EventSystem system in systems)
+            {
+                if (system == keep)
+                    continue;
+
+                Debug.LogWarning($"[GameManager] Destroying duplicate EventSystem on '{system.gameObject.name}'.");
+                Destroy(system.gameObject);
+            }
+        }
+
+        private static void DisableActiveSceneEventSystems()
+        {
+            Scene activeScene = SceneManager.GetActiveScene();
+            EventSystem[] systems = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+
+            foreach (EventSystem system in systems)
+            {
+                if (system == null)
+                    continue;
+
+                if (system.gameObject.scene != activeScene)
+                    continue;
+
+                system.enabled = false;
+                if (system.gameObject.activeSelf)
+                    system.gameObject.SetActive(false);
+            }
+        }
+
+        private static void SetGameplayPaused(bool paused)
+        {
+            Time.timeScale = paused ? 0f : 1f;
         }
         private void Start()
         {
             Debug.Log(AudioManager.Instance);
-            completeMenu= FindAnyObjectByType<CompleteFloorMenu>();
-            gameOverMenu = FindAnyObjectByType<GameOverMenu>();
-            if(completeMenu is null)
+            ResolveUiMenus();
+            if (completeMenu == null)
             {
                 Debug.LogWarning("No Complete Floor Canvas, this could be a problem or intentional");
             }
-            if(gameOverMenu is null)
+            if (gameOverMenu == null)
             {
                 Debug.LogWarning("No GameOver Canvas, this could be a problem or intentional");
             }
-            if (AudioManager.Instance is not null)
+            if (AudioManager.Instance != null)
             {
                 AudioManager.Instance.playMusic("MainMusic");
             }
@@ -66,8 +168,67 @@ namespace FalseAlarm.Managers
             }
 
             Debug.Log("[GameManager] Floor complete!");
-            completeMenu.OpenMenu();
-            // TODO: load next floor scene or show level-complete screen
+            SetGameplayPaused(false);
+
+            if (TryLoadNextProgressionScene())
+                return;
+
+            ResolveUiMenus();
+            if (completeMenu != null)
+            {
+                completeMenu.OpenMenu();
+                return;
+            }
+
+            Debug.LogWarning("[GameManager] CompleteFloorMenu not found. Reloading current scene as fallback.");
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        private bool TryLoadNextProgressionScene()
+        {
+            Scene activeScene = SceneManager.GetActiveScene();
+            string currentSceneName = activeScene.name;
+
+            if (floorSceneOrder is null || floorSceneOrder.Count == 0)
+            {
+                Debug.LogWarning("[GameManager] floorSceneOrder is empty. Cannot resolve progression.");
+                return false;
+            }
+
+            int currentFloorIndex = floorSceneOrder.FindIndex(
+                sceneName => string.Equals(sceneName, currentSceneName, StringComparison.OrdinalIgnoreCase));
+
+            if (currentFloorIndex < 0)
+            {
+                Debug.LogWarning($"[GameManager] Active scene '{currentSceneName}' is not in floorSceneOrder.");
+                return false;
+            }
+
+            int nextFloorIndex = currentFloorIndex + 1;
+            if (nextFloorIndex < floorSceneOrder.Count)
+            {
+                string nextFloorSceneName = floorSceneOrder[nextFloorIndex];
+                if (!Application.CanStreamedLevelBeLoaded(nextFloorSceneName))
+                {
+                    Debug.LogWarning($"[GameManager] Next floor scene '{nextFloorSceneName}' is not loadable. Check Build Settings.");
+                    return false;
+                }
+
+                Debug.Log($"[GameManager] Loading next floor: {nextFloorSceneName}.");
+                SceneManager.LoadScene(nextFloorSceneName, LoadSceneMode.Single);
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(gameCompleteSceneName) &&
+                Application.CanStreamedLevelBeLoaded(gameCompleteSceneName))
+            {
+                Debug.Log($"[GameManager] Final floor cleared. Loading game complete scene '{gameCompleteSceneName}'.");
+                SceneManager.LoadScene(gameCompleteSceneName, LoadSceneMode.Single);
+                return true;
+            }
+
+            Debug.LogWarning("[GameManager] Final floor cleared but gameCompleteSceneName is not loadable. Falling back to CompleteFloorMenu.");
+            return false;
         }
 
         /// <summary>Called when a guard or camera detects the Thief.</summary>
@@ -77,13 +238,97 @@ namespace FalseAlarm.Managers
             // Reset subsystems before scene reload so event subscribers clean up.
             AlarmManager.Instance?.ResetAlarm();
             TrustManager.Instance?.ResetTrust();
+            _isResolvingThiefCaught = false;
+            _isGameOverUiOpen = false;
+            SetGameplayPaused(false);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void OnThiefCaught(Vector2 thiefPosition)
+        {
+            if (_isResolvingThiefCaught)
+                return;
+
+            if (_isGameOverUiOpen)
+                return;
+
+            _isResolvingThiefCaught = true;
+            AlarmManager.Instance?.ResetAlarm();
+
+            FalseAlarm.Player.KnockoutController knockoutController =
+                FindAnyObjectByType<FalseAlarm.Player.KnockoutController>();
+
+            _knockoutEscapeAvailable = knockoutController != null &&
+                                       knockoutController.CurrentPartition != null &&
+                                       knockoutController.CurrentPartition.GuardCount == 1;
+
+            Debug.Log($"[GameManager] Catch resolution armed. EscapeAvailable={_knockoutEscapeAvailable}.");
+
+            GuardAI[] guards = FindObjectsByType<GuardAI>(FindObjectsSortMode.None);
+            foreach (GuardAI guard in guards)
+                guard.StartChasingThief(thiefPosition);
+
+            StartCoroutine(ResolveThiefCaughtOutcome());
+        }
+
+        private IEnumerator ResolveThiefCaughtOutcome()
+        {
+            yield return new WaitForSeconds(2f);
+
+            if (_knockoutEscapeAvailable)
+            {
+                FalseAlarm.Player.ThiefController thief = FindAnyObjectByType<FalseAlarm.Player.ThiefController>();
+                if (thief != null)
+                    thief.EnterKnockoutWindow();
+
+                _isResolvingThiefCaught = false;
+                yield break;
+            }
+
+            OnThiefCaughtGameOver();
+        }
+
+        public void OnThiefCaughtGameOver()
+        {
+            if (_isGameOverUiOpen)
+                return;
+
+            Debug.Log("[GameManager] Thief cornered by multiple guards — GAME OVER.");
+            AlarmManager.Instance?.ResetAlarm();
+            TrustManager.Instance?.ResetTrust();
+            _isResolvingThiefCaught = false;
+            _isGameOverUiOpen = true;
+            SetGameplayPaused(true);
+
+            ResolveUiMenus();
+
+            if (gameOverMenu != null)
+            {
+                if (!gameOverMenu.gameObject.activeInHierarchy)
+                    gameOverMenu.gameObject.SetActive(true);
+
+                gameOverMenu.OpenMenu();
+                return;
+            }
+
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void OnThiefKnockoutRestart()
+        {
+            Debug.Log("[GameManager] Knockout successful during catch sequence — restarting floor.");
+            _isGameOverUiOpen = false;
+            SetGameplayPaused(false);
+            OnThiefCaught();
         }
 
         /// <summary>Called when Trust reaches zero — instant game over.</summary>
         public void TriggerMoleRaid()
         {
             Debug.Log("[GameManager] Mole caught — GAME OVER.");
+            _isGameOverUiOpen = false;
+            SetGameplayPaused(false);
+            DisableActiveSceneEventSystems();
             // TODO: show game-over screen
             SceneManager.LoadScene(0);
         }

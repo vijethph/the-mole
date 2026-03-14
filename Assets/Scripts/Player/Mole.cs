@@ -64,9 +64,6 @@ namespace FalseAlarm.Player
             camera.DisableForDuration(cameraDisableDuration);
         }
 
-        [Header("Light Disable")]
-        [SerializeField] private float lightDisableDuration = 10f;
-
         /// <summary>
         /// Mole action: disable lights in a partition.
         /// Pass the PartitionController for the target partition.

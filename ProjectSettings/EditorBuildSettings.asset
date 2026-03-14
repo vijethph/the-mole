@@ -11,6 +11,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Floor1.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/Floor2.unity
+    guid: 94f90421f0b08d947a80ceed56276eec
+  - enabled: 1
+    path: Assets/Scenes/Floor3.unity
+    guid: ff4ad1be035cc554786e441ec3e3fa58
+  - enabled: 1
+    path: Assets/Scenes/Floor4.unity
+    guid: 21508da8583f3614da80ccffab3fac97
+  - enabled: 1
+    path: Assets/Scenes/Floor5.unity
+    guid: 29289a99f5b3e014986e9e8b3891b24b
   - enabled: 0
     path: Assets/Scenes/MoleScene.unity
     guid: 0a787bdc95eca434abfcb93bd731131c
