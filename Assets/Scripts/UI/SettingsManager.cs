@@ -38,6 +38,7 @@ public class SettingsManager: MonoBehaviour
     }
        public void CloseSetting()
     {
+        AudioManager.Instance.playSFX("ActivateButton");
         StartCoroutine(Close());
         if (mainMenuUIManager)
         {

@@ -14,8 +14,8 @@ namespace FalseAlarm.UI
         {
             if (_isLoadingScene)
                 return;
-
             _isLoadingScene = true;
+            AudioManager.Instance.playSFX("ActivateButton");
             Time.timeScale = 1f;
             DisableActiveSceneEventSystems();
 
@@ -39,6 +39,7 @@ namespace FalseAlarm.UI
         {
             if (_isLoadingScene)
                 return;
+            AudioManager.Instance.playSFX("ActivateButton");
 
             _isLoadingScene = true;
             Time.timeScale = 1f;

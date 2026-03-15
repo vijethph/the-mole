@@ -24,6 +24,7 @@ namespace FalseAlarm.UI
         {
             if (_isLoadingScene)
                 return;
+            AudioManager.Instance.playSFX("ActivateButton");
 
             _isLoadingScene = true;
 

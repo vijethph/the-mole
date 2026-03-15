@@ -24,6 +24,7 @@ public class MainMenuUIManager : MonoBehaviour
 
     public void StartGame()
     {
+        AudioManager.Instance.playSFX("ActivateButton");
         int nextSceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
         if (SceneManager.sceneCountInBuildSettings > nextSceneIndex)
         {
@@ -33,6 +34,7 @@ public class MainMenuUIManager : MonoBehaviour
 
     public void OpenSettings()
     {
+        AudioManager.Instance.playSFX("ActivateButton");
         if(settingsGroup is null)
         {
             Debug.LogError("No Settings Manaager in scene");

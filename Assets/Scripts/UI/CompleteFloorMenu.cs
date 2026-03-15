@@ -9,13 +9,40 @@ namespace FalseAlarm.UI
     public class CompleteFloorMenu : MonoBehaviour
     {
         [SerializeField] CanvasGroup canvasGroup;
-        [SerializeField] private string mainMenuSceneName = "MenuBuilding";
         private bool _isLoadingScene;
 
         // Start is called before the first frame update
         void Start()
         {
             EnsureCanvasGroup();
+        }
+
+        public void FloorChange()
+        {
+            if (_isLoadingScene)
+                return;
+
+            _isLoadingScene = true;
+
+            Time.timeScale = 1f;
+            DisableActiveSceneEventSystems();
+            
+            if (SceneManager.sceneCountInBuildSettings > 0)
+            {
+                if(SceneManager.GetActiveScene().buildIndex + 1 >= SceneManager.sceneCountInBuildSettings){
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex, LoadSceneMode.Single);
+                    return;
+                }
+
+                else
+                {
+                    SceneManager.LoadScene(0, LoadSceneMode.Single);
+                    return;
+                }
+            }
+        
+            _isLoadingScene = false;
+            Debug.LogError("[CompleteFloorMenu] Unable to load main menu scene. Check Build Settings and scene name.");   
         }
 
         // Update is called once per frame
@@ -28,12 +55,6 @@ namespace FalseAlarm.UI
 
             Time.timeScale = 1f;
             DisableActiveSceneEventSystems();
-
-            if (!string.IsNullOrWhiteSpace(mainMenuSceneName) && Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
-            {
-                SceneManager.LoadScene(mainMenuSceneName, LoadSceneMode.Single);
-                return;
-            }
 
             if (SceneManager.sceneCountInBuildSettings > 0)
             {
