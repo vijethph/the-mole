@@ -350,7 +350,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_TargetDisplay: 0
 --- !u!224 &1068622002
 RectTransform:
@@ -948,9 +948,9 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 689273482}
+  - {fileID: 1068622002}
   - {fileID: 5782507894250285061}
   - {fileID: 8640578920902728672}
   - {fileID: 2031706105}
   - {fileID: 1514033050}
   - {fileID: 1754406285}
-  - {fileID: 1068622002}

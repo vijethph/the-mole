@@ -23,7 +23,4 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Floor5.unity
     guid: 29289a99f5b3e014986e9e8b3891b24b
-  - enabled: 0
-    path: Assets/Scenes/MoleScene.unity
-    guid: 0a787bdc95eca434abfcb93bd731131c
   m_configObjects: {}
