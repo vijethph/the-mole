@@ -47,6 +47,7 @@ namespace FalseAlarm.UI
             _isInvokingChange = true;
             try
             {
+                AudioManager.Instance.playSFX("ActivateButton");
                 Debug.Log("[ButtonChangeCharacter] Change button clicked.");
 
                 if (image is not null)

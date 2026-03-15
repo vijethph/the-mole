@@ -41,7 +41,7 @@ namespace FalseAlarm.Managers
             CurrentState = AlarmState.Active;
             Debug.Log($"[AlarmManager] Alarm raised at {worldPosition}");
             OnAlarmChanged?.Invoke(CurrentState);
-
+            AudioManager.Instance.playSFX("Alarm");
             foreach (GuardAI guard in FindObjectsByType<GuardAI>(FindObjectsSortMode.None))
                 guard.RespondToAlarm(worldPosition, guardSearchDuration);
         }

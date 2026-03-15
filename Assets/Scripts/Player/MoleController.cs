@@ -35,6 +35,7 @@ namespace FalseAlarm.Player
 
             Debug.Log($"[MoleController] Disabling lights in '{targetPartition.name}'.");
             targetPartition.DisableLights();
+            AudioManager.Instance.playSFX("Deactivate");
         }
 
         /// <summary>

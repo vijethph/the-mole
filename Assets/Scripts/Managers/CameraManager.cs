@@ -115,6 +115,7 @@ namespace FalseAlarm.Managers
             button.turnOnColor();
             currentActive = button;
             roomsManager.setRoom(roomIndex);
+            AudioManager.Instance.playSFX("Static");
         }
     }
 

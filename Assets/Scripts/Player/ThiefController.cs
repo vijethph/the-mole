@@ -29,7 +29,6 @@ namespace FalseAlarm.Player
             intesityOfGlobal = 1f;
             base.Awake();
             _rb = GetComponent<Rigidbody2D>();
-            thiefCamera = GetComponentInChildren<CinemachineVirtualCamera>();
         }
 
         private void Update()
@@ -39,8 +38,18 @@ namespace FalseAlarm.Player
             float h = Input.GetAxisRaw("Horizontal");
             float v = Input.GetAxisRaw("Vertical");
             _inputDirection = new Vector2(h, v).normalized; // normalized prevents faster diagonal movement
-        }
+            if(enabled)
+                RotateTowardsMouse();
 
+        }
+        void RotateTowardsMouse()
+        {
+            Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            mouseWorld.z = 0f;
+
+            Vector2 direction = (mouseWorld - transform.position);
+            transform.up = direction;
+        }
         public override void setUp()
         {
             base.setUp();

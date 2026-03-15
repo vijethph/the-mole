@@ -48,7 +48,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   musicSource: {fileID: 1713679256683882600}
   sfxSource: {fileID: 6258956179624541152}
-  SfxSounds: []
+  SfxSounds:
+  - name: AcitvateButton
+    clip: {fileID: 8300000, guid: 8c0917faf55fc4f44b25cb2a3301d861, type: 3}
+  - name: Alarm
+    clip: {fileID: 8300000, guid: e7ec86f7b1b6db241b2d439d798a004b, type: 3}
+  - name: Static
+    clip: {fileID: 8300000, guid: 6ca251d990a205b45b3a774e52213adf, type: 3}
+  - name: Deactivate
+    clip: {fileID: 8300000, guid: d23ee9005329a1748986e5dfce2ecc95, type: 3}
   MusicSounds:
   - name: MainMusic
     clip: {fileID: 8300000, guid: 82589e0cfbac55040af234faab898350, type: 3}
