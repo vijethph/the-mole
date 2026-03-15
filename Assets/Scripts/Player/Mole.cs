@@ -93,6 +93,7 @@ namespace FalseAlarm.Player
         {
             AlarmManager.Instance.RaiseAlarm(worldPosition);
             TrustManager.Instance.ApplyAlarmCost(); // -15 trust
+            AudioManager.Instance.playSFX("Alarm");
         }
 
         [Header("Action Settings")]

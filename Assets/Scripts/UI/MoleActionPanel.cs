@@ -20,6 +20,7 @@ namespace FalseAlarm.UI
         // Wired to Btn_DisableCamera onClick
         public void OnDisableCameraClicked()
         {
+            AudioManager.Instance.playSFX("ActivateButton");
             if (!TryGetCurrentRoom("DisableCamera", out Room room))
             {
                 return;
@@ -33,6 +34,7 @@ namespace FalseAlarm.UI
         // If multiple partitions exist, this applies to all assigned partitions.
         public void OnDisableLightsClicked()
         {
+            AudioManager.Instance.playSFX("ActivateButton");
             if (!TryGetCurrentRoom("DisableLights", out Room room))
             {
                 return;
@@ -55,6 +57,8 @@ namespace FalseAlarm.UI
         // Uses the first guard in the current room and sends them to the room centre.
         public void OnOrderGuardClicked()
         {
+            AudioManager.Instance.playSFX("ActivateButton");
+
             if (!TryGetCurrentRoom("OrderGuard", out Room room))
             {
                 return;
@@ -73,6 +77,8 @@ namespace FalseAlarm.UI
         // Wired to Btn_RaiseAlarm onClick
         public void OnRaiseAlarmClicked()
         {
+            AudioManager.Instance.playSFX("ActivateButton");
+
             if (!TryGetCurrentRoom("RaiseAlarm", out Room room))
             {
                 return;

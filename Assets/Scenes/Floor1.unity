@@ -1032,7 +1032,7 @@ Transform:
   m_GameObject: {fileID: 226091339}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.6, y: 0.3, z: 0}
+  m_LocalPosition: {x: 0.6, y: 0.3, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -7196,7 +7196,7 @@ MonoBehaviour:
   m_UpdateMethod: 2
   m_BlendUpdateMethod: 1
   m_DefaultBlend:
-    m_Style: 1
+    m_Style: 0
     m_Time: 2
     m_CustomCurve:
       serializedVersion: 2
@@ -32104,7 +32104,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 53}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1156387157
@@ -35100,7 +35100,7 @@ Transform:
   m_GameObject: {fileID: 1679729431}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.45, y: -0.15, z: 0}
+  m_LocalPosition: {x: 0.45, y: -0.15, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -38050,14 +38050,6 @@ PrefabInstance:
       propertyPath: m_Alpha
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7260431379348899654, guid: fee7384407118fe49aaf6d5f5ca20bd1, type: 3}
-      propertyPath: m_Interactable
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7260431379348899654, guid: fee7384407118fe49aaf6d5f5ca20bd1, type: 3}
-      propertyPath: m_BlocksRaycasts
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 8924214158398314689, guid: fee7384407118fe49aaf6d5f5ca20bd1, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -38584,6 +38576,10 @@ PrefabInstance:
     - target: {fileID: 4139440521087332077, guid: 9a08daa5bdee3d44ab9f0747c02ab521, type: 3}
       propertyPath: m_Name
       value: AudioManager
+      objectReference: {fileID: 0}
+    - target: {fileID: 4477168138782308956, guid: 9a08daa5bdee3d44ab9f0747c02ab521, type: 3}
+      propertyPath: SfxSounds.Array.data[0].name
+      value: ActivateButton
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
