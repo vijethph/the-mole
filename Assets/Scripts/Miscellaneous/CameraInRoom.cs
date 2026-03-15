@@ -87,8 +87,7 @@ namespace FalseAlarm.Miscellaneous
         {
             // SPEC RULE: cameras do NOT trigger alarms. Detection is mole-vision only.
             // Do NOT call AlarmManager here.
-            Debug.Log("[CameraInRoom] Thief spotted on camera — mole notified.");
-            // TODO: highlight the partition in the mole admin console UI.
+
         }
 
         /// <summary>

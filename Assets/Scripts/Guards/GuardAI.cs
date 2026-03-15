@@ -18,6 +18,9 @@ namespace FalseAlarm.Guards
         [SerializeField] private float waypointThreshold = 0.2f;
         [SerializeField] private float idleJitterMin = 0f;
         [SerializeField] private float idleJitterMax = 2f;
+        [SerializeField] private float minimumFacingSpeed = 0.05f;
+        [SerializeField] private float patrolStuckDistanceThreshold = 0.35f;
+        [SerializeField] private float patrolStuckTimeout = 0.75f;
 
         [Header("Detection")]
         [SerializeField] private float visionRange = 8f;
@@ -28,7 +31,13 @@ namespace FalseAlarm.Guards
         [Header("Investigation")]
         [SerializeField] private float investigateDuration = 10f;
 
-        private enum State { Patrolling, Idle, Investigating, Returning, AlarmResponse }
+        [Header("Wall Avoidance")]
+        [SerializeField] private float steerRayLength = 1.2f;
+        [SerializeField] private float steerRayAngle = 45f;
+        [SerializeField] private float steerForce = 2.5f;
+        [SerializeField] private float obstacleSlideForce = 1.2f;
+
+        private enum State { Patrolling, Idle, Investigating, Returning, AlarmResponse, ChaseThief }
         private State _state = State.Patrolling;
 
         private int _waypointIndex;
@@ -36,6 +45,8 @@ namespace FalseAlarm.Guards
         private float _investigateTimer;
         private Vector2 _alarmTarget;
         private float _alarmSearchTimer;
+        private Vector2 _chaseTarget;
+        private float _patrolStuckTimer;
 
         private Rigidbody2D _rb;
         private float _baseMoveSpeed;
@@ -63,20 +74,6 @@ namespace FalseAlarm.Guards
             SetFovColour(FovColorPatrol);
         }
 
-        private void Start()
-        {
-            // if (AlarmManager.Instance is not null)
-            //     AlarmManager.Instance.OnAlarmChanged += OnAlarmEscalated;
-
-            // OrderInvestigate(new Vector2(3f, 3f)); // TEST: directly command guard to investigate a point on start
-        }
-
-        private void OnDestroy()
-        {
-            // if (AlarmManager.Instance is not null)
-            //     AlarmManager.Instance.OnAlarmChanged -= OnAlarmEscalated;
-        }
-
         private void FixedUpdate()
         {
             // Detection runs every physics frame regardless of movement state.
@@ -85,10 +82,11 @@ namespace FalseAlarm.Guards
             switch (_state)
             {
                 case State.Patrolling: Patrol(); break;
-                case State.Idle:          /* waiting */    break;
+                case State.Idle: /* waiting */ break;
                 case State.Investigating: Investigate(); break;
                 case State.Returning: ReturnToPath(); break;
                 case State.AlarmResponse: AlarmResponseBehavior(); break;
+                case State.ChaseThief: ChaseThiefBehavior(); break;
             }
         }
 
@@ -97,22 +95,45 @@ namespace FalseAlarm.Guards
             if (waypoints is null || waypoints.Length == 0) return;
 
             Vector2 target = waypoints[_waypointIndex].position;
-            Vector2 direction = (target - (Vector2)transform.position).normalized;
+            float distanceToTarget = Vector2.Distance(transform.position, target);
 
-            _rb.velocity = direction * moveSpeed;
-            FaceDirection(direction);
-
-            if (Vector2.Distance(transform.position, target) < waypointThreshold)
+            if (distanceToTarget < waypointThreshold)
             {
                 _rb.velocity = Vector2.zero;
                 _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                _patrolStuckTimer = 0f;
                 StartCoroutine(IdlePause());
+                return;
+            }
+
+            Vector2 direction = (target - (Vector2)transform.position).normalized;
+            direction = ApplyWallAvoidance(direction);
+
+            _rb.velocity = direction * moveSpeed;
+            FaceByVelocity();
+
+            if (distanceToTarget > patrolStuckDistanceThreshold &&
+                _rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
+            {
+                _patrolStuckTimer += Time.fixedDeltaTime;
+
+                if (_patrolStuckTimer >= patrolStuckTimeout)
+                {
+                    _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                    _patrolStuckTimer = 0f;
+                    _rb.velocity = Vector2.zero;
+                }
+            }
+            else
+            {
+                _patrolStuckTimer = 0f;
             }
         }
 
         private IEnumerator IdlePause()
         {
             _state = State.Idle;
+            _patrolStuckTimer = 0f;
             yield return new WaitForSeconds(Random.Range(idleJitterMin, idleJitterMax));
             _state = State.Patrolling;
         }
@@ -120,8 +141,9 @@ namespace FalseAlarm.Guards
         private void Investigate()
         {
             Vector2 direction = (_investigateTarget - (Vector2)transform.position).normalized;
+            direction = ApplyWallAvoidance(direction);
             _rb.velocity = direction * moveSpeed;
-            FaceDirection(direction);
+            FaceByVelocity();
 
             if (Vector2.Distance(transform.position, _investigateTarget) < waypointThreshold)
             {
@@ -141,6 +163,7 @@ namespace FalseAlarm.Guards
         {
             _investigateTarget = targetPosition;
             _investigateTimer = investigateDuration;
+            _patrolStuckTimer = 0f;
             _state = State.Investigating;
             SetFovColour(FovColorInvestigate); // orange cone while investigating
         }
@@ -154,6 +177,7 @@ namespace FalseAlarm.Guards
         {
             _alarmTarget = alarmPosition;
             _alarmSearchTimer = searchDuration;
+            _patrolStuckTimer = 0f;
             _state = State.AlarmResponse;
             SetFovColour(FovColorDetected); // red cone during alarm response
         }
@@ -166,8 +190,19 @@ namespace FalseAlarm.Guards
             {
                 // Sprint to alarm source.
                 Vector2 direction = (_alarmTarget - (Vector2)transform.position).normalized;
+                direction = ApplyWallAvoidance(direction);
                 _rb.velocity = direction * (moveSpeed * 1.5f); // sprint speed
-                FaceDirection(direction);
+                FaceByVelocity();
+
+                if (_rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
+                {
+                    _alarmSearchTimer -= Time.fixedDeltaTime;
+                    if (_alarmSearchTimer <= 0f)
+                    {
+                        _state = State.Returning;
+                        SetFovColour(FovColorPatrol);
+                    }
+                }
             }
             else
             {
@@ -187,8 +222,79 @@ namespace FalseAlarm.Guards
         private void ReturnToPath()
         {
             _waypointIndex = FindNearestWaypoint();
+            _patrolStuckTimer = 0f;
             _state = State.Patrolling;
             SetFovColour(FovColorPatrol); // back to yellow on resuming patrol
+        }
+
+        /// <summary>
+        /// Called by GameManager when the thief is detected.
+        /// Guard sprints to the thief's last known position.
+        /// </summary>
+        public void StartChasingThief(Vector2 thiefPosition)
+        {
+            _chaseTarget = thiefPosition;
+            _patrolStuckTimer = 0f;
+            _state = State.ChaseThief;
+            SetFovColour(FovColorDetected);
+        }
+
+        private void ChaseThiefBehavior()
+        {
+            float distToTarget = Vector2.Distance(transform.position, _chaseTarget);
+
+            if (distToTarget > waypointThreshold)
+            {
+                Vector2 direction = (_chaseTarget - (Vector2)transform.position).normalized;
+                direction = ApplyWallAvoidance(direction);
+                _rb.velocity = direction * (moveSpeed * 1.5f);
+                FaceByVelocity();
+                return;
+            }
+
+            _rb.velocity = Vector2.zero;
+        }
+
+        private Vector2 ApplyWallAvoidance(Vector2 desiredDirection)
+        {
+            if (desiredDirection == Vector2.zero)
+                return desiredDirection;
+
+            Vector2 origin = _rb.position;
+            Vector2 steer = desiredDirection;
+            float[] angles = { 0f, steerRayAngle, -steerRayAngle, steerRayAngle * 0.5f, -steerRayAngle * 0.5f };
+            bool frontBlocked = false;
+            Vector2 frontNormal = Vector2.zero;
+
+            foreach (float angle in angles)
+            {
+                Vector2 rayDirection = Quaternion.Euler(0f, 0f, angle) * desiredDirection;
+                RaycastHit2D hit = Physics2D.Raycast(origin, rayDirection, steerRayLength, obstacleLayer);
+
+                if (hit.collider is null)
+                    continue;
+
+                if (Mathf.Abs(angle) < 0.001f)
+                {
+                    frontBlocked = true;
+                    frontNormal = hit.normal;
+                }
+
+                float proximity = 1f - (hit.distance / Mathf.Max(steerRayLength, 0.01f));
+                steer += hit.normal * (proximity * steerForce);
+            }
+
+            if (frontBlocked)
+            {
+                Vector2 tangentA = Vector2.Perpendicular(frontNormal).normalized;
+                Vector2 tangentB = -tangentA;
+                Vector2 chosenTangent = Vector2.Dot(tangentA, desiredDirection) >= Vector2.Dot(tangentB, desiredDirection)
+                    ? tangentA
+                    : tangentB;
+                steer += chosenTangent * obstacleSlideForce;
+            }
+
+            return steer.normalized;
         }
 
         private int FindNearestWaypoint()
@@ -236,7 +342,6 @@ namespace FalseAlarm.Guards
         private void OnThiefDetected(ThiefController thief)
         {
             if (thief is null) return;
-            Debug.Log("[GuardAI] Thief detected!");
             SetFovColour(FovColorDetected);
             thief.OnCaught(); // floor restart only — no alarm raised
         }
@@ -256,6 +361,14 @@ namespace FalseAlarm.Guards
             if (direction == Vector2.zero) return;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        private void FaceByVelocity()
+        {
+            if (_rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
+                return;
+
+            FaceDirection(_rb.velocity.normalized);
         }
 
         /// <summary>Draws vision radius and forward-cone edges in the Scene view (editor only).</summary>

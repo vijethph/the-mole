@@ -15,6 +15,15 @@ namespace FalseAlarm.Player
 
         public virtual void setUp()
         {
+            if (lightManager is null)
+                lightManager = FindAnyObjectByType<LightManager>();
+
+            if (lightManager is null)
+            {
+                Debug.LogWarning($"[BasePlayer] LightManager not found for '{name}'.");
+                return;
+            }
+
             lightManager.changeIntensityGlobal(intesityOfGlobal);
         }
         public virtual void block() { }

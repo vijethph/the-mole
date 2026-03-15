@@ -76,7 +76,7 @@ namespace FalseAlarm.Miscellaneous
             if (other.CompareTag("Thief"))
             {
                 KnockoutController ko = other.GetComponent<KnockoutController>();
-                if (ko is not null)
+                if (ko is not null && ko.CurrentPartition == this)
                     ko.SetCurrentPartition(null);
             }
         }
