@@ -38,7 +38,7 @@ namespace FalseAlarm.Player
             float h = Input.GetAxisRaw("Horizontal");
             float v = Input.GetAxisRaw("Vertical");
             _inputDirection = new Vector2(h, v).normalized; // normalized prevents faster diagonal movement
-            if(enabled)
+            if (enabled)
                 RotateTowardsMouse();
 
         }

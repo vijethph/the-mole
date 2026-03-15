@@ -2,72 +2,75 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class SettingsManager: MonoBehaviour
+namespace FalseAlarm.UI
 {
-    CanvasGroup canvasGroup;
-    MainMenuUIManager mainMenuUIManager;
-
-    [SerializeField]Slider musicSlider;
-
-    [SerializeField]Slider sfxSlider;
-
-    public void Start()
+    public class SettingsManager : MonoBehaviour
     {
-        canvasGroup = GetComponent<CanvasGroup>();
-        mainMenuUIManager = FindAnyObjectByType<MainMenuUIManager>();
-        musicSlider.value = AudioManager.Instance.getMusicVolume();
-        sfxSlider.value = AudioManager.Instance.getSFXVolume();
-    }
+        CanvasGroup canvasGroup;
+        MainMenuUIManager mainMenuUIManager;
 
+        [SerializeField] Slider musicSlider;
 
-    public void sfxVolumeChange(float volume)
-    {
-        Debug.Log(volume);
-        AudioManager.Instance.changeSFXVolume(volume);
-    }
+        [SerializeField] Slider sfxSlider;
 
-    public void musicVolumeChange(float volume)
-    {
-        AudioManager.Instance.changeMusicVolume(volume);
-
-    }
-
-    public void openSetting()
-    {
-        StartCoroutine(Open());
-    }
-       public void CloseSetting()
-    {
-        AudioManager.Instance.playSFX("ActivateButton");
-        StartCoroutine(Close());
-        if (mainMenuUIManager)
+        public void Start()
         {
-            mainMenuUIManager.OpenMenu();
-        }
-    }
-
-    private IEnumerator Open()
-    {
-        while (canvasGroup.alpha < 1)
-        {
-            canvasGroup.alpha += Time.deltaTime * 4f;
-            yield return null;
+            canvasGroup = GetComponent<CanvasGroup>();
+            mainMenuUIManager = FindAnyObjectByType<MainMenuUIManager>();
+            musicSlider.value = AudioManager.Instance.getMusicVolume();
+            sfxSlider.value = AudioManager.Instance.getSFXVolume();
         }
 
-        canvasGroup.interactable = true;
-        canvasGroup.blocksRaycasts = true;
-    }
 
-    private IEnumerator Close()
-    {
-        while (canvasGroup.alpha > 0)
+        public void sfxVolumeChange(float volume)
         {
-            canvasGroup.alpha -= Time.deltaTime * 4f;
-            yield return null;
+            Debug.Log(volume);
+            AudioManager.Instance.changeSFXVolume(volume);
         }
 
-        canvasGroup.interactable = false;
-        canvasGroup.blocksRaycasts = false;
-    }
+        public void musicVolumeChange(float volume)
+        {
+            AudioManager.Instance.changeMusicVolume(volume);
 
+        }
+
+        public void openSetting()
+        {
+            StartCoroutine(Open());
+        }
+        public void CloseSetting()
+        {
+            AudioManager.Instance.playSFX("ActivateButton");
+            StartCoroutine(Close());
+            if (mainMenuUIManager)
+            {
+                mainMenuUIManager.OpenMenu();
+            }
+        }
+
+        private IEnumerator Open()
+        {
+            while (canvasGroup.alpha < 1)
+            {
+                canvasGroup.alpha += Time.deltaTime * 4f;
+                yield return null;
+            }
+
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
+        }
+
+        private IEnumerator Close()
+        {
+            while (canvasGroup.alpha > 0)
+            {
+                canvasGroup.alpha -= Time.deltaTime * 4f;
+                yield return null;
+            }
+
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+    }
 }

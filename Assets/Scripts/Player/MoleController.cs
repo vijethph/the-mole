@@ -8,7 +8,7 @@ using FalseAlarm.Miscellaneous;
 namespace FalseAlarm.Player
 {
     /// <summary>
-    /// Exposes mole action methods that UI buttons call directly via UnityEvents.
+    /// Each method checks for malfunction deterministically before applying the action.
     /// Each method checks for malfunction deterministically before applying the action.
     /// TrustManager.ApplyMoleActionCost is always called — success=true if action ran,
     /// success=false if the device malfunctioned.
@@ -17,7 +17,7 @@ namespace FalseAlarm.Player
     {
         [Header("Target references (assign in Inspector or per-partition button)")]
         [SerializeField] private PartitionController targetPartition;
-        [SerializeField] private GuardAI        targetGuard;
+        [SerializeField] private GuardAI targetGuard;
 
         // ── Disable lights ────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ namespace FalseAlarm.Player
         // ── Runtime setters (called by partition-select buttons) ───────────────────
 
         /// <summary>Sets the partition that subsequent actions will target.</summary>
-        public void SetTargetPartition(PartitionController partition)  => targetPartition  = partition;
+        public void SetTargetPartition(PartitionController partition) => targetPartition = partition;
 
         /// <summary>Sets the guard that subsequent actions will target.</summary>
         public void SetTargetGuard(GuardAI guard) => targetGuard = guard;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace FalseAlarm.UI
 {
@@ -10,21 +11,34 @@ namespace FalseAlarm.UI
     {
         [SerializeField] CanvasGroup canvasGroup;
         [SerializeField] private string mainMenuSceneName = "MenuBuilding";
-        private bool _isLoadingScene;
+        [SerializeField] private Button returnMainMenuButton;
+        private bool _isLoadingScene = false;
         private Coroutine _openCoroutine;
+        private Canvas _canvas;
+        private GraphicRaycaster _graphicRaycaster;
 
-        // Start is called before the first frame update
-        void Start()
+        private void Awake()
         {
             EnsureCanvasGroup();
+            EnsureCanvasRaycaster();
+            EnsureReturnButtonBinding();
+        }
+
+        private void Start()
+        {
+            if (returnMainMenuButton != null && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(returnMainMenuButton.gameObject);
         }
 
         // Update is called once per frame
         public void ReturnMainMenu()
         {
+
             if (_isLoadingScene)
                 return;
-            AudioManager.Instance.playSFX("ActivateButton");
+
+            if (AudioManager.Instance is not null)
+                AudioManager.Instance.playSFX("ActivateButton");
 
             _isLoadingScene = true;
 
@@ -33,6 +47,7 @@ namespace FalseAlarm.UI
 
             if (!string.IsNullOrWhiteSpace(mainMenuSceneName) && Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
             {
+                Debug.Log($"[GameOverMenu] Loading main menu scene '{mainMenuSceneName}'.");
                 SceneManager.LoadScene(mainMenuSceneName, LoadSceneMode.Single);
                 return;
             }
@@ -75,9 +90,23 @@ namespace FalseAlarm.UI
                 gameObject.SetActive(true);
 
             EnsureCanvasGroup();
+            EnsureCanvasRaycaster();
+            EnsureReturnButtonBinding();
 
             if (canvasGroup is null)
                 return;
+
+            if (_canvas != null)
+            {
+                _canvas.overrideSorting = true;
+                _canvas.sortingOrder = 5000;
+            }
+
+            if (_graphicRaycaster != null)
+                _graphicRaycaster.enabled = true;
+
+            if (returnMainMenuButton != null)
+                returnMainMenuButton.interactable = true;
 
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
@@ -95,6 +124,27 @@ namespace FalseAlarm.UI
         {
             if (canvasGroup == null)
                 canvasGroup = GetComponent<CanvasGroup>();
+        }
+
+        private void EnsureCanvasRaycaster()
+        {
+            if (_canvas == null)
+                _canvas = GetComponent<Canvas>();
+
+            if (_graphicRaycaster == null)
+                _graphicRaycaster = GetComponent<GraphicRaycaster>();
+        }
+
+        private void EnsureReturnButtonBinding()
+        {
+            if (returnMainMenuButton == null)
+                returnMainMenuButton = GetComponentInChildren<Button>(true);
+
+            if (returnMainMenuButton == null)
+                return;
+
+            returnMainMenuButton.onClick.RemoveListener(ReturnMainMenu);
+            returnMainMenuButton.onClick.AddListener(ReturnMainMenu);
         }
 
         private IEnumerator Open()

@@ -33,8 +33,31 @@ namespace FalseAlarm.Player
 
         private void Update()
         {
+            TryAutoResolveCaughtWindow();
+
             if (Input.GetKeyDown(KeyCode.Space))
                 TryKnockout();
+        }
+
+        private void TryAutoResolveCaughtWindow()
+        {
+            if (_thief is null)
+                return;
+
+            if (_thief.CurrentState != ThiefState.KnockoutWindow)
+                return;
+
+            if (_currentPartition is null)
+                TryResolveCurrentPartition();
+
+            if (_currentPartition is null)
+                return;
+
+            if (_currentPartition.GuardCount <= 1)
+                return;
+
+
+            GameManager.Instance?.OnThiefCaughtGameOver();
         }
 
         private void TryKnockout()

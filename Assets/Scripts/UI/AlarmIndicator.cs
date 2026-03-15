@@ -15,8 +15,8 @@ namespace FalseAlarm.UI
     {
         [SerializeField] private Image indicatorImage;
 
-        private static readonly Color ColorIdle    = new Color(0.18f, 0.80f, 0.18f); // green
-        private static readonly Color ColorActive    = new Color(0.90f, 0.10f, 0.10f); // red
+        private static readonly Color ColorIdle = new Color(0.18f, 0.80f, 0.18f); // green
+        private static readonly Color ColorActive = new Color(0.90f, 0.10f, 0.10f); // red
 
         private void Start()
         {
@@ -41,8 +41,8 @@ namespace FalseAlarm.UI
 
             indicatorImage.color = state switch
             {
-                AlarmManager.AlarmState.Active  => ColorActive,
-                _                               => ColorIdle
+                AlarmManager.AlarmState.Active => ColorActive,
+                _ => ColorIdle
             };
         }
     }

@@ -20,8 +20,8 @@ namespace FalseAlarm.Managers
 
         [Header("Trust Settings")]
         [SerializeField] private int startingTrust = 100;
-        [SerializeField] private int successCost    = 5;
-        [SerializeField] private int failureCost    = 25;
+        [SerializeField] private int successCost = 5;
+        [SerializeField] private int failureCost = 25;
         [SerializeField] private int moleRaisedAlarmCost = 15;
 
         public int CurrentTrust { get; private set; }

@@ -26,10 +26,11 @@ namespace FalseAlarm.UI
 
             Time.timeScale = 1f;
             DisableActiveSceneEventSystems();
-            
+
             if (SceneManager.sceneCountInBuildSettings > 0)
             {
-                if(SceneManager.GetActiveScene().buildIndex + 1 >= SceneManager.sceneCountInBuildSettings){
+                if (SceneManager.GetActiveScene().buildIndex + 1 >= SceneManager.sceneCountInBuildSettings)
+                {
                     SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex, LoadSceneMode.Single);
                     return;
                 }
@@ -40,9 +41,9 @@ namespace FalseAlarm.UI
                     return;
                 }
             }
-        
+
             _isLoadingScene = false;
-            Debug.LogError("[CompleteFloorMenu] Unable to load main menu scene. Check Build Settings and scene name.");   
+            Debug.LogError("[CompleteFloorMenu] Unable to load main menu scene. Check Build Settings and scene name.");
         }
 
         // Update is called once per frame
