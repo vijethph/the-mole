@@ -7,7 +7,7 @@ using UnityEngine.Audio;
 
 public class AudioManager : MonoBehaviour
 {
-    public static AudioManager Instance{get;private set;}
+    public static AudioManager Instance { get; private set; }
 
     [SerializeField] AudioSource musicSource;
     [SerializeField] AudioSource sfxSource;
@@ -33,7 +33,7 @@ public class AudioManager : MonoBehaviour
     {
         Sound sound = SfxSounds.Find(x => x.name == name);
 
-        if(sound == null)
+        if (sound == null)
         {
             Debug.LogWarning($"No sound with name: {name}");
             return;
@@ -46,7 +46,7 @@ public class AudioManager : MonoBehaviour
     {
         Sound sound = MusicSounds.Find(x => x.name == name);
 
-        if(sound == null)
+        if (sound == null)
         {
             Debug.LogWarning($"No music with name: {name}");
             return;

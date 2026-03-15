@@ -16,11 +16,11 @@ namespace FalseAlarm.Miscellaneous
         [Header("Sweep Rotation")]
         [SerializeField] private float sweepSpeed = 30f;        // degrees per second
         [SerializeField] private float sweepMinAngle = -60f;    // left limit in local Z degrees
-        [SerializeField] private float sweepMaxAngle =  60f;    // right limit in local Z degrees
+        [SerializeField] private float sweepMaxAngle = 60f;    // right limit in local Z degrees
 
         private float _baseAngle;
         private float _currentAngle = 0f;
-        private bool  _sweepingRight = true;
+        private bool _sweepingRight = true;
 
         [Header("Malfunction")]
         [SerializeField] public bool IsMalfunctioning;
@@ -52,7 +52,7 @@ namespace FalseAlarm.Miscellaneous
             _currentAngle += (_sweepingRight ? 1f : -1f) * sweepSpeed * Time.deltaTime;
 
             if (_currentAngle >= sweepMaxAngle) { _currentAngle = sweepMaxAngle; _sweepingRight = false; }
-            if (_currentAngle <= sweepMinAngle) { _currentAngle = sweepMinAngle; _sweepingRight = true;  }
+            if (_currentAngle <= sweepMinAngle) { _currentAngle = sweepMinAngle; _sweepingRight = true; }
 
             float targetAngle = _baseAngle + _currentAngle;
 

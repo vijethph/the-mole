@@ -50,7 +50,7 @@ namespace FalseAlarm.Managers
         public void setRoom(Room room)
         {
             int roomIndex = rooms.FindIndex(x => x == room);
-            if(roomIndex == -1)
+            if (roomIndex == -1)
             {
                 Debug.LogError("NO ROOM TO CHANGE TO");
                 return;

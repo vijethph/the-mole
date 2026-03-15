@@ -1,84 +1,88 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEditor.SearchService;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-public class MainMenuUIManager : MonoBehaviour
+
+namespace FalseAlarm.UI
 {
-
-    [SerializeField] CanvasGroup canvasGroup;
-    [SerializeField] SettingsManager settingsGroup;
-
-    // Start is called before the first frame update
-    void Start()
+    public class MainMenuUIManager : MonoBehaviour
     {
-        canvasGroup = GetComponent<CanvasGroup>();
-        settingsGroup = FindAnyObjectByType<SettingsManager>();
-    }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+        [SerializeField] CanvasGroup canvasGroup;
+        [SerializeField] SettingsManager settingsGroup;
 
-    public void StartGame()
-    {
-        AudioManager.Instance.playSFX("ActivateButton");
-        int nextSceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
-        if (SceneManager.sceneCountInBuildSettings > nextSceneIndex)
+        // Start is called before the first frame update
+        void Start()
         {
-           SceneManager.LoadScene(nextSceneIndex);
-        }    
-    }
-
-    public void OpenSettings()
-    {
-        AudioManager.Instance.playSFX("ActivateButton");
-        if(settingsGroup is null)
-        {
-            Debug.LogError("No Settings Manaager in scene");
-            return;
+            canvasGroup = GetComponent<CanvasGroup>();
+            settingsGroup = FindAnyObjectByType<SettingsManager>();
         }
 
-        settingsGroup.openSetting();
-        CloseMenu();
-    }
-
-    public void QuitGame()
-    {
-        Application.Quit();
-    }
-
-    public void OpenMenu()
-    {
-        StartCoroutine(Open());
-    }
-    public void CloseMenu()
-    {
-        StartCoroutine(Close());
-    }
-    private IEnumerator Open()
-    {
-        while (canvasGroup.alpha < 1)
+        // Update is called once per frame
+        void Update()
         {
-            canvasGroup.alpha += Time.deltaTime * 4f;
-            yield return null;
+
         }
 
-        canvasGroup.interactable = true;
-        canvasGroup.blocksRaycasts = true;
-    }
-
-    private IEnumerator Close()
-    {
-        while (canvasGroup.alpha > 0)
+        public void StartGame()
         {
-            canvasGroup.alpha -= Time.deltaTime * 4f;
-            yield return null;
+            AudioManager.Instance.playSFX("ActivateButton");
+            int nextSceneIndex = SceneManager.GetActiveScene().buildIndex + 1;
+            if (SceneManager.sceneCountInBuildSettings > nextSceneIndex)
+            {
+                SceneManager.LoadScene(nextSceneIndex);
+            }
         }
 
-        canvasGroup.interactable = false;
-        canvasGroup.blocksRaycasts = false;
+        public void OpenSettings()
+        {
+            AudioManager.Instance.playSFX("ActivateButton");
+            if (settingsGroup is null)
+            {
+                Debug.LogError("No Settings Manaager in scene");
+                return;
+            }
+
+            settingsGroup.openSetting();
+            CloseMenu();
+        }
+
+        public void QuitGame()
+        {
+            Application.Quit();
+        }
+
+        public void OpenMenu()
+        {
+            StartCoroutine(Open());
+        }
+        public void CloseMenu()
+        {
+            StartCoroutine(Close());
+        }
+        private IEnumerator Open()
+        {
+            while (canvasGroup.alpha < 1)
+            {
+                canvasGroup.alpha += Time.deltaTime * 4f;
+                yield return null;
+            }
+
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
+        }
+
+        private IEnumerator Close()
+        {
+            while (canvasGroup.alpha > 0)
+            {
+                canvasGroup.alpha -= Time.deltaTime * 4f;
+                yield return null;
+            }
+
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
     }
+
 }

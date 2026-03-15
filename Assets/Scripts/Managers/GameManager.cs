@@ -5,6 +5,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using FalseAlarm.Guards;
 using FalseAlarm.UI;
 
@@ -26,15 +27,19 @@ namespace FalseAlarm.Managers
         [SerializeField] private List<string> floorSceneOrder = new() { "Floor1", "Floor2", "Floor3", "Floor4", "Floor5" };
         [SerializeField] private string gameCompleteSceneName = "GameComplete";
         private bool _isResolvingThiefCaught;
-        private bool _knockoutEscapeAvailable;
         private bool _isGameOverUiOpen;
+        private bool _isActiveInstance;
 
         private void Awake()
         {
-            if (Instance == null)
-                Instance = this;
-            else
+            if (Instance != null && Instance != this)
+            {
                 Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            _isActiveInstance = true;
 
             EnsureSingleEventSystem();
         }
@@ -124,22 +129,57 @@ namespace FalseAlarm.Managers
             }
         }
 
+        private static void DisableSceneGraphicRaycastersExcept(GameObject keepRoot)
+        {
+            if (keepRoot == null)
+                return;
+
+            GraphicRaycaster[] raycasters = FindObjectsByType<GraphicRaycaster>(FindObjectsSortMode.None);
+            Transform keepTransform = keepRoot.transform;
+
+            foreach (GraphicRaycaster raycaster in raycasters)
+            {
+                if (raycaster == null)
+                    continue;
+
+                bool isMenuRaycaster = raycaster.transform == keepTransform || raycaster.transform.IsChildOf(keepTransform);
+                raycaster.enabled = isMenuRaycaster;
+            }
+        }
+
         private static void SetGameplayPaused(bool paused)
         {
             Time.timeScale = paused ? 0f : 1f;
         }
+
+        private bool IsGameplayFloorScene()
+        {
+            string activeSceneName = SceneManager.GetActiveScene().name;
+            if (string.IsNullOrWhiteSpace(activeSceneName))
+                return false;
+
+            return floorSceneOrder is not null && floorSceneOrder.Any(
+                sceneName => string.Equals(sceneName, activeSceneName, StringComparison.OrdinalIgnoreCase));
+        }
+
         private void Start()
         {
-            Debug.Log(AudioManager.Instance);
+            if (!_isActiveInstance || Instance != this)
+                return;
+
             ResolveUiMenus();
-            if (completeMenu == null)
+
+            bool isGameplayScene = IsGameplayFloorScene();
+            if (isGameplayScene && completeMenu == null)
             {
-                Debug.LogWarning("No Complete Floor Canvas, this could be a problem or intentional");
+                Debug.LogWarning("[GameManager] CompleteFloorMenu is missing in a gameplay floor scene.");
             }
-            if (gameOverMenu == null)
+
+            if (isGameplayScene && gameOverMenu == null)
             {
-                Debug.LogWarning("No GameOver Canvas, this could be a problem or intentional");
+                Debug.LogWarning("[GameManager] GameOverMenu is missing in a gameplay floor scene.");
             }
+
             if (AudioManager.Instance != null)
             {
                 AudioManager.Instance.playMusic("MainMusic");
@@ -255,14 +295,9 @@ namespace FalseAlarm.Managers
             _isResolvingThiefCaught = true;
             AlarmManager.Instance?.ResetAlarm();
 
-            FalseAlarm.Player.KnockoutController knockoutController =
-                FindAnyObjectByType<FalseAlarm.Player.KnockoutController>();
+            bool initialEscapeAvailability = TryGetKnockoutEscapeAvailability(out int initialGuardCount);
 
-            _knockoutEscapeAvailable = knockoutController != null &&
-                                       knockoutController.CurrentPartition != null &&
-                                       knockoutController.CurrentPartition.GuardCount == 1;
-
-            Debug.Log($"[GameManager] Catch resolution armed. EscapeAvailable={_knockoutEscapeAvailable}.");
+            Debug.Log($"[GameManager] Catch resolution armed. EscapeAvailable={initialEscapeAvailability}, GuardCount={initialGuardCount}.");
 
             GuardAI[] guards = FindObjectsByType<GuardAI>(FindObjectsSortMode.None);
             foreach (GuardAI guard in guards)
@@ -271,11 +306,30 @@ namespace FalseAlarm.Managers
             StartCoroutine(ResolveThiefCaughtOutcome());
         }
 
+        private static bool TryGetKnockoutEscapeAvailability(out int guardCount)
+        {
+            FalseAlarm.Player.KnockoutController knockoutController =
+                FindAnyObjectByType<FalseAlarm.Player.KnockoutController>();
+
+            guardCount = knockoutController?.CurrentPartition?.GuardCount ?? 0;
+            return knockoutController?.CurrentPartition is not null && guardCount == 1;
+        }
+
         private IEnumerator ResolveThiefCaughtOutcome()
         {
-            yield return new WaitForSeconds(2f);
+            // Use unscaled time so this sequence still resolves if gameplay is currently paused.
+            yield return new WaitForSecondsRealtime(2f);
 
-            if (_knockoutEscapeAvailable)
+            bool canEscapeNow = TryGetKnockoutEscapeAvailability(out int guardCountNow);
+
+            if (guardCountNow > 1)
+            {
+                Debug.Log($"[GameManager] Catch resolution: {guardCountNow} guards in partition — forcing game over.");
+                OnThiefCaughtGameOver();
+                yield break;
+            }
+
+            if (canEscapeNow)
             {
                 FalseAlarm.Player.ThiefController thief = FindAnyObjectByType<FalseAlarm.Player.ThiefController>();
                 if (thief != null)
@@ -284,6 +338,8 @@ namespace FalseAlarm.Managers
                 _isResolvingThiefCaught = false;
                 yield break;
             }
+
+            Debug.Log("[GameManager] Catch resolution: no single-guard knockout path available — game over.");
 
             OnThiefCaughtGameOver();
         }
@@ -307,6 +363,7 @@ namespace FalseAlarm.Managers
                 if (!gameOverMenu.gameObject.activeInHierarchy)
                     gameOverMenu.gameObject.SetActive(true);
 
+                DisableSceneGraphicRaycastersExcept(gameOverMenu.gameObject);
                 gameOverMenu.OpenMenu();
                 return;
             }
