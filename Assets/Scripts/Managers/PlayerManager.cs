@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
-using FalseAlarm.Player;
+using TheMole.Player;
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class PlayerManager : MonoBehaviour
     {

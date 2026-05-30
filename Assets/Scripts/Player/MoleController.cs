@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Guards;
-using FalseAlarm.Managers;
-using FalseAlarm.Miscellaneous;
+using TheMole.Guards;
+using TheMole.Managers;
+using TheMole.Miscellaneous;
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     /// <summary>
     /// Each method checks for malfunction deterministically before applying the action.

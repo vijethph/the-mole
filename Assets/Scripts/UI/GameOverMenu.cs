@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class GameOverMenu : MonoBehaviour
     {

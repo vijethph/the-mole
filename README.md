@@ -1,33 +1,46 @@
 <div align="center">
-	<h2>False Alarm</h2>
-	<p>A top-down stealth puzzle game built with Unity.</p>
+  <h1>The Mole</h1>
+  <p><strong>Break in, control both sides of the heist, and outrun trust before it hits zero.</strong></p>
 </div>
 
 ## About The Project
 
-**False Alarm** is a single-player stealth/puzzle game where you control two
-roles:
+**The Mole** is a top-down stealth heist game where you play as two roles at once:
 
-- **Thief**: moves through rooms, avoids detection, opens safes, and escapes.
-- **Mole**: operates room systems from an admin view to support the thief.
+- **Thief** - moves through each floor one room at a time, opens the safe, and escapes.
+- **Mole** - works from the admin side to manipulate cameras, lights, guards, and alarms.
 
-The core tension comes from trust management, guard behavior, and deterministic
-equipment malfunctions.
+Your goal is simple: open the safe, reach the exit, and get out before the alarm becomes real.
+
+Each floor is a hand-made level built around one safe, one exit, and a lot of bad decisions waiting to happen. Some systems malfunction. Some alarms are real. Some are not. Every mistake burns trust.
+
+Built for the **2026 UCD NetSoc Game Jam** by a team of two students. The game won **3rd prize** in the jam, and any third-party assets used in the build are credited.
+
+## Screenshots
+
+|                                  Homepage                                   |                                  Mole Gameplay                                   |
+| :-------------------------------------------------------------------------: | :------------------------------------------------------------------------------: |
+| <img src="Assets/Art/Placeholders/image1.png" alt="Homepage" width="720" /> | <img src="Assets/Art/Placeholders/image4.png" alt="Mole Gameplay" width="720" /> |
+
+|                                  Thief Gameplay 1                                   |                                  Thief Gameplay 2                                   |
+| :---------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: |
+| <img src="Assets/Art/Placeholders/image2.png" alt="Thief Gameplay 1" width="720" /> | <img src="Assets/Art/Placeholders/image3.png" alt="Thief Gameplay 2" width="720" /> |
+
+## Features
+
+- Dual control over the thief and the mole
+- Top-down stealth gameplay
+- Camera scouting and guard diversion
+- Partition-based visibility and room navigation
+- Deterministic malfunctions and a global trust system
+- Hand-authored floors with one safe and one exit each
 
 ## Built With
 
-- **Unity** `2022.3.62f3` (LTS)
-- **URP** `14.0.12`
-- **Cinemachine** `2.10.6`
-- **TextMeshPro** `3.0.7`
-
-## Repository Overview
-
-Main folders in this repository:
-
-- `Assets/` - game scenes, scripts, prefabs, art, audio, UI, ScriptableObjects
-- `Packages/` - Unity package manifest and lock file
-- `ProjectSettings/` - Unity project configuration
+- Unity 2022.3.62f3 LTS
+- Universal Render Pipeline
+- Cinemachine
+- TextMeshPro
 
 ## Getting Started
 
@@ -39,39 +52,26 @@ Main folders in this repository:
 
 ### Installation
 
-1. Clone this repository.
-2. Open the project with Unity Hub using Unity `2022.3.62f3`.
+1. Clone the repository.
+2. Open the project in Unity Hub with Unity `2022.3.62f3`.
 3. Wait for package import and script compilation to finish.
-4. Open a scene from `Assets/Scenes/` and press Play.
-
-## Gameplay Summary
-
-- Switch between characters to coordinate stealth actions.
-- Avoid guard and camera detection while progressing through floors.
-- Manage trust carefully when issuing mole actions.
-- Open the safe and reach the exit to complete each floor.
+4. Open a scene and press Play.
 
 ## Controls
 
-- `WASD` / Arrow keys: Move thief
-- `Left Shift`: Sprint
-- `E`: Interact
-- `Space`: Knockout (when valid)
-- `Tab`: Switch active character
+- `WASD` or arrow keys - move the thief
+- `Left Shift` - sprint
+- `E` - interact
+- `Space` - knockout when valid
+- `Tab` - switch between thief and mole
 
-## Development Notes
+## Credits
 
-- License: Apache License 2.0 (`LICENSE`)
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the project.
-2. Create a feature branch.
-3. Commit your changes.
-4. Open a pull request.
+- Third-party assets used in the jam build are credited in-game and/or alongside the release.
 
 ## Contact
 
-- Repository: `https://github.com/vijethph/false-alarm`
+- Game built by [Afonso Ormonde](https://github.com/AfonsoOrmonde) and [Vijeth](https://github.com/vijethph)
+- UCD NetSoc Game Jam: <https://itch.io/jam/2026-netsoc-gamejam>
+- Results: <https://itch.io/jam/2026-netsoc-gamejam/results>
+- Repository: <https://github.com/vijethph/the-mole>

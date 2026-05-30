@@ -1,12 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Player;
-using FalseAlarm.Miscellaneous;
-using FalseAlarm.Guards;
-using FalseAlarm.Managers;
+using TheMole.Player;
+using TheMole.Miscellaneous;
+using TheMole.Guards;
+using TheMole.Managers;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     /// <summary>
     /// Mediates between the mole admin console UI buttons and Mole action methods.

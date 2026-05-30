@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class ButtonChangeCharacter : MonoBehaviour
     {

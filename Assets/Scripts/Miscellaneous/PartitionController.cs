@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using FalseAlarm.Guards;
-using FalseAlarm.Managers;
-using FalseAlarm.Player;
+using TheMole.Guards;
+using TheMole.Managers;
+using TheMole.Player;
 
 // Attached to the trigger collider that defines a partition's bounds.
 // Tracks which guards are currently inside and whether the partition lights are on.
@@ -19,7 +19,7 @@ using FalseAlarm.Player;
 //   - Optionally assign a darkOverlay SpriteRenderer that covers the partition when dark.
 //   - Set lightsAreMalfunctioning = true in level data if mole light-disable should fail.
 
-namespace FalseAlarm.Miscellaneous
+namespace TheMole.Miscellaneous
 {
     public class PartitionController : MonoBehaviour
     {

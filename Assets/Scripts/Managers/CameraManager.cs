@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
-using FalseAlarm.UI;
+using TheMole.UI;
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class CameraManager : MonoBehaviour
     {

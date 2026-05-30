@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
-using FalseAlarm.Interfaces;
+using TheMole.Interfaces;
 using UnityEngine;
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     public class InteractionController : MonoBehaviour
     {

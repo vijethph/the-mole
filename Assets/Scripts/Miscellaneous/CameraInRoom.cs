@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
-namespace FalseAlarm.Miscellaneous
+namespace TheMole.Miscellaneous
 {
     public class CameraInRoom : MonoBehaviour
     {

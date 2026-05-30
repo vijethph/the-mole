@@ -6,14 +6,14 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using FalseAlarm.Guards;
-using FalseAlarm.UI;
+using TheMole.Guards;
+using TheMole.UI;
 
 // Central coordinator for win/lose/restart flows.
 // Singleton — one instance per floor scene. Other systems hook into this via Instance.
 // Safe, Exit, guards, cameras, and TrustManager all call methods here.
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class GameManager : MonoBehaviour
     {
@@ -308,8 +308,8 @@ namespace FalseAlarm.Managers
 
         private static bool TryGetKnockoutEscapeAvailability(out int guardCount)
         {
-            FalseAlarm.Player.KnockoutController knockoutController =
-                FindAnyObjectByType<FalseAlarm.Player.KnockoutController>();
+            TheMole.Player.KnockoutController knockoutController =
+                FindAnyObjectByType<TheMole.Player.KnockoutController>();
 
             guardCount = knockoutController?.CurrentPartition?.GuardCount ?? 0;
             return knockoutController?.CurrentPartition is not null && guardCount == 1;
@@ -331,7 +331,7 @@ namespace FalseAlarm.Managers
 
             if (canEscapeNow)
             {
-                FalseAlarm.Player.ThiefController thief = FindAnyObjectByType<FalseAlarm.Player.ThiefController>();
+                TheMole.Player.ThiefController thief = FindAnyObjectByType<TheMole.Player.ThiefController>();
                 if (thief != null)
                     thief.EnterKnockoutWindow();
 

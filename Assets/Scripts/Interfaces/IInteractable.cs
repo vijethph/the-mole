@@ -4,9 +4,9 @@ using UnityEngine;
 // Contract implemented by any world object the Thief can interact with
 // (doors, safe, switches, etc.).
 
-using FalseAlarm.Player;
+using TheMole.Player;
 
-namespace FalseAlarm.Interfaces
+namespace TheMole.Interfaces
 {
     public interface IInteractable
     {

@@ -4,13 +4,13 @@ using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UIElements;
-using FalseAlarm.Managers;
-using FalseAlarm.Miscellaneous;
-using FalseAlarm.Guards;
-using FalseAlarm.UI;
+using TheMole.Managers;
+using TheMole.Miscellaneous;
+using TheMole.Guards;
+using TheMole.UI;
 
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     public class Mole : BasePlayer
     {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class MainMenuUIManager : MonoBehaviour
     {

@@ -1,7 +1,7 @@
 using UnityEngine;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     public class BasePlayer : MonoBehaviour
     {

@@ -1,14 +1,14 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Interfaces;
-using FalseAlarm.Managers;
-using FalseAlarm.Player;
+using TheMole.Interfaces;
+using TheMole.Managers;
+using TheMole.Player;
 
 // Single-use interaction — once opened, further interaction is ignored.
 // Opening the safe is the per-floor win precondition; the Thief must then reach the Exit.
 
-namespace FalseAlarm.Interactables
+namespace TheMole.Interactables
 {
     public class Safe : MonoBehaviour, IInteractable
     {
