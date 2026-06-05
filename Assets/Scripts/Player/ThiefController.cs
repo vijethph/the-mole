@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 using Cinemachine;
 // Handles top-down movement (walk + sprint) and enables/disables player input.
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     /// <summary>Tracks the Thief's current high-level state.</summary>
     public enum ThiefState { Normal, Caught, KnockoutWindow }

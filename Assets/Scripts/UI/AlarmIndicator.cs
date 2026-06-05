@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     /// <summary>
     /// Colours a UI Image to reflect the current alarm state.

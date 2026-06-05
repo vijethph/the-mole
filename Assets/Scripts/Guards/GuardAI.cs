@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Managers;
-using FalseAlarm.Player;
+using TheMole.Managers;
+using TheMole.Player;
 
-namespace FalseAlarm.Guards
+namespace TheMole.Guards
 {
     /// <summary>
     /// Four-state patrol AI: Patrolling -> Idle -> Investigating -> Returning.

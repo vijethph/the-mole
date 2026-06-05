@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class SettingsManager : MonoBehaviour
     {

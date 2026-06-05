@@ -1,13 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Interfaces;
-using FalseAlarm.Player;
+using TheMole.Interfaces;
+using TheMole.Player;
 
 // Toggles open/closed state when the Thief interacts with it.
 // The physics collider is disabled when open so the Thief can pass through.
 // Locked doors do not respond to interaction; unlocking is a future mole action.
-namespace FalseAlarm.Interactables
+namespace TheMole.Interactables
 {
     public class Door : MonoBehaviour, IInteractable
     {

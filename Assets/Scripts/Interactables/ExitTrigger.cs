@@ -1,12 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
 // Fires OnExitReached on GameManager when the Thief walks onto the exit zone.
 // GameManager will reject the exit if the safe has not been opened yet.
 
-namespace FalseAlarm.Interactables
+namespace TheMole.Interactables
 {
     public class ExitTrigger : MonoBehaviour
     {

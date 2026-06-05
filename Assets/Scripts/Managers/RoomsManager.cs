@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Cinemachine;
 using UnityEngine;
-using FalseAlarm.Miscellaneous;
+using TheMole.Miscellaneous;
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class RoomsManager : MonoBehaviour
     {

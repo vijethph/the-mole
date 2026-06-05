@@ -6,7 +6,7 @@ using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class ButtonCamera : MonoBehaviour
     {

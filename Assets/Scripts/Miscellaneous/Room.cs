@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using Cinemachine;
 using UnityEngine;
-using FalseAlarm.Guards;
+using TheMole.Guards;
 
-namespace FalseAlarm.Miscellaneous
+namespace TheMole.Miscellaneous
 {
     public class Room : MonoBehaviour
     {

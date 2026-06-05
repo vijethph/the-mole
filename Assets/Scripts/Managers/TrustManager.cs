@@ -12,7 +12,7 @@ using UnityEngine;
 // When trust reaches 0 the Mole is "caught" → GameManager.TriggerMoleRaid() is called.
 // Trust is reset to startingTrust at the start of each floor via ResetTrust().
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class TrustManager : MonoBehaviour
     {

@@ -9,11 +9,11 @@
 // The thief CANNOT carry or move knocked-out guards (spec rule — they stay in place).
 
 using UnityEngine;
-using FalseAlarm.Miscellaneous;
-using FalseAlarm.Managers;
-using FalseAlarm.Guards;
+using TheMole.Miscellaneous;
+using TheMole.Managers;
+using TheMole.Guards;
 
-namespace FalseAlarm.Player
+namespace TheMole.Player
 {
     [RequireComponent(typeof(ThiefController))]
     public class KnockoutController : MonoBehaviour

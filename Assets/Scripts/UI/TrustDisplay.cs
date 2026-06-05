@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-using FalseAlarm.Managers;
+using TheMole.Managers;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     /// <summary>
     /// Updates a TextMeshPro label to show the current trust value each frame.

@@ -2,10 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System;
 using UnityEngine;
-using FalseAlarm.Guards;
+using TheMole.Guards;
 
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     /// <summary>
     /// Binary alarm manager — Idle or Active.

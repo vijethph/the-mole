@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
-namespace FalseAlarm.UI
+namespace TheMole.UI
 {
     public class CompleteFloorMenu : MonoBehaviour
     {

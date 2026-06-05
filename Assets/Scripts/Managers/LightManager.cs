@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-namespace FalseAlarm.Managers
+namespace TheMole.Managers
 {
     public class LightManager : MonoBehaviour
     {

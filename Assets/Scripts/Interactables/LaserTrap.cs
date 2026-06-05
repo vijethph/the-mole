@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using FalseAlarm.Managers;
-using FalseAlarm.Player;
+using TheMole.Managers;
+using TheMole.Player;
 
-namespace FalseAlarm.Interactables
+namespace TheMole.Interactables
 {
     /// <summary>
     /// Trigger-based laser trap. Escalates the alarm when the Thief walks through it.

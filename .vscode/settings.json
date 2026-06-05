@@ -56,7 +56,7 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "false-alarm.sln",
+    "dotnet.defaultSolution": "the-mole.sln",
 	"snyk.advanced.organization": "404e6643-bc88-49f0-b408-bea385509b8d",
     "snyk.advanced.autoSelectOrganization": true
 }
