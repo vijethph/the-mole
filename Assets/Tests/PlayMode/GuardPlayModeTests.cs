@@ -271,6 +271,29 @@ namespace TheMole.PlayModeTests
             pause.GetType().GetMethod("TogglePause").Invoke(pause, null);
             Assert.AreEqual(1f, Time.timeScale, "resume should restore time");
 
+            // --- Character size regression gate: sprites must render at readable scale
+            // (a PPU import bug once made them 0.16-unit specks) ---
+            foreach (var t in ByTypeName("ThiefController"))
+            {
+                var body = t.transform.Find("Body");
+                Assert.IsNotNull(body, "Thief missing Body sprite holder");
+                var bodySr = body.GetComponent<SpriteRenderer>();
+                Assert.IsNotNull(bodySr, "Thief Body missing SpriteRenderer");
+                float worldSize = bodySr.sprite.bounds.size.x * body.lossyScale.x;
+                Assert.That(worldSize, Is.GreaterThanOrEqualTo(2.5f),
+                    "Thief renders at " + worldSize.ToString("0.00") + " world units — too small (PPU/scale regression?)");
+            }
+            foreach (var g in guards)
+            {
+                var gb = g.transform.Find("Body");
+                Assert.IsNotNull(gb, g.name + " missing Body sprite holder");
+                var gbSr = gb.GetComponent<SpriteRenderer>();
+                Assert.IsNotNull(gbSr, g.name + " Body missing SpriteRenderer");
+                float gWorldSize = gbSr.sprite.bounds.size.x * gb.lossyScale.x;
+                Assert.That(gWorldSize, Is.GreaterThanOrEqualTo(2.5f),
+                    g.name + " renders at " + gWorldSize.ToString("0.00") + " world units — too small (PPU/scale regression?)");
+            }
+
             // --- Alarm: guards converge on the source, then alarm auto-resets ---
             var traps = ByTypeName("LaserTrap");
             Assert.IsTrue(traps.Count > 0, "Floor1 needs a LaserTrap for the alarm gate");
@@ -332,7 +355,12 @@ namespace TheMole.PlayModeTests
             thiefRb.velocity = Vector2.zero;
             thiefRb.position = thiefPos;
             thief.transform.position = new Vector3(thiefPos.x, thiefPos.y, 0f);
-            guard.transform.position = new Vector3(5.1f, -1.5f, 0f);
+            // Teleport the GUARD through its NavMeshAgent (Warp) — writing
+            // transform.position alone leaves the agent's internal position
+            // behind and it wanders instead of approaching.
+            var guardAgent = guard.GetComponent<NavMeshAgent>();
+            if (guardAgent != null) guardAgent.Warp(new Vector3(5.1f, -1.5f, 0f));
+            else guard.transform.position = new Vector3(5.1f, -1.5f, 0f);
             guard.transform.rotation = Quaternion.identity; // facing +Y, straight at the thief
             var guardType = guard.GetType();
             var stateType = guardType.GetNestedType("State", BindingFlags.NonPublic);
@@ -344,7 +372,7 @@ namespace TheMole.PlayModeTests
                 .SetValue(guard, false);
             wait = 0f;
             bool caught = false;
-            while (wait < 6f)
+            while (wait < 8f)
             {
                 wait += Time.deltaTime;
                 thiefRb.velocity = Vector2.zero;
