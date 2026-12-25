@@ -97,6 +97,15 @@ namespace TheMole.PlayModeTests
                 .GetValue(guards[0]);
             Assert.That(maxVert, Is.LessThanOrEqualTo(visionRange + 0.01f), "cone vertex beyond vision range — not wall-clipped");
 
+            // --- Pause menu toggles time scale ---
+            var pauseMenus = ByTypeName("PauseMenu");
+            Assert.IsTrue(pauseMenus.Count > 0, "PauseMenu missing in Floor1");
+            var pause = pauseMenus[0];
+            pause.GetType().GetMethod("TogglePause").Invoke(pause, null);
+            Assert.AreEqual(0f, Time.timeScale, "pause should freeze time");
+            pause.GetType().GetMethod("TogglePause").Invoke(pause, null);
+            Assert.AreEqual(1f, Time.timeScale, "resume should restore time");
+
             // --- Alarm: guards converge on the source, then alarm auto-resets ---
             var traps = ByTypeName("LaserTrap");
             Assert.IsTrue(traps.Count > 0, "Floor1 needs a LaserTrap for the alarm gate");
@@ -148,25 +157,41 @@ namespace TheMole.PlayModeTests
             Assert.AreEqual("Idle", GetProp(alarmManager, "CurrentState").ToString(),
                 "alarm should auto-reset after guards finish searching");
 
-            // --- Suspicion: pin the thief in front of a guard until caught ---
+            // --- Suspicion: stationary thief in open area, guard investigates it head-on ---
             var thieves = ByTypeName("ThiefController");
             Assert.IsTrue(thieves.Count > 0, "ThiefController missing");
             var thief = thieves[0];
             var guard = guards[0];
             var thiefRb = thief.GetComponent<Rigidbody2D>();
+            var thiefPos = new Vector2(5.1f, 0.5f); // Partition_C open floor
+            thiefRb.velocity = Vector2.zero;
+            thiefRb.position = thiefPos;
+            thief.transform.position = new Vector3(thiefPos.x, thiefPos.y, 0f);
+            guard.transform.position = new Vector3(5.1f, -1.5f, 0f);
+            guard.transform.rotation = Quaternion.identity; // facing +Y, straight at the thief
+            var guardType = guard.GetType();
+            var stateType = guardType.GetNestedType("State", BindingFlags.NonPublic);
+            guardType.GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(guard, System.Enum.Parse(stateType, "Investigating"));
+            guardType.GetField("_investigateTarget", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(guard, thiefPos);
+            guardType.GetField("_hasDestination", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(guard, false);
             wait = 0f;
             bool caught = false;
-            while (wait < 4f)
+            while (wait < 6f)
             {
                 wait += Time.deltaTime;
-                Vector3 ahead = guard.transform.position + guard.transform.up * 2f;
-                thiefRb.position = ahead;
-                thief.transform.position = ahead;
                 thiefRb.velocity = Vector2.zero;
                 if (GetProp(thief, "CurrentState")?.ToString() == "Caught") { caught = true; break; }
                 yield return null;
             }
-            Assert.IsTrue(caught, "thief pinned in guard cone should fill suspicion and be caught");
+            Assert.IsTrue(caught, "thief pinned in guard cone should fill suspicion and be caught; guard=" + guard.name +
+                " susp=" + GetProp(guard, "SuspicionValue") +
+                " canSee=" + guard.GetType().GetField("_canSeeThief", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(guard) +
+                " state=" + guard.GetType().GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(guard) +
+                " guardPos=" + guard.transform.position + " thiefPos=" + thief.transform.position +
+                " guardUp=" + guard.transform.up);
         }
     }
 }

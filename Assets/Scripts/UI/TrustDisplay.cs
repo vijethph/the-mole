@@ -12,17 +12,31 @@ namespace TheMole.UI
     public class TrustDisplay : MonoBehaviour
     {
         [SerializeField] private TMP_Text label;
+        [SerializeField] private UnityEngine.UI.Image trustBar;
+
+        private static readonly Color TrustGood = new Color(0.25f, 0.85f, 0.35f);
+        private static readonly Color TrustMid = new Color(0.95f, 0.75f, 0.2f);
+        private static readonly Color TrustBad = new Color(0.9f, 0.2f, 0.2f);
 
         private void Awake()
         {
             if (label is null)
                 label = GetComponent<TMP_Text>();
+            if (trustBar is null)
+                trustBar = GetComponentInChildren<UnityEngine.UI.Image>();
         }
 
         private void Update()
         {
-            if (TrustManager.Instance is not null && label is not null)
+            if (TrustManager.Instance is null) return;
+            if (label is not null)
                 label.text = $"Trust: {TrustManager.Instance.CurrentTrust}";
+            if (trustBar is not null)
+            {
+                float frac = Mathf.Clamp01(TrustManager.Instance.CurrentTrust / 100f);
+                trustBar.fillAmount = frac;
+                trustBar.color = frac > 0.5f ? TrustGood : frac > 0.25f ? TrustMid : TrustBad;
+            }
         }
     }
 }
