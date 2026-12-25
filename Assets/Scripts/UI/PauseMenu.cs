@@ -82,28 +82,28 @@ namespace TheMole.UI
             dim.GetComponent<RectTransform>().offsetMin = Vector2.zero;
             dim.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
-            MakeLabel(_canvasRoot.transform, "PAUSED", 54, new Vector2(0, 230));
-            MakeButton(_canvasRoot.transform, "Resume", new Vector2(0, 120), Resume);
-            MakeButton(_canvasRoot.transform, "Restart Floor", new Vector2(0, 40), () =>
+            MakeLabel(_canvasRoot.transform, "PAUSED", 64, new Vector2(0, 250));
+            MakeButton(_canvasRoot.transform, "Resume", new Vector2(0, 140), Resume);
+            MakeButton(_canvasRoot.transform, "Restart Floor", new Vector2(0, 55), () =>
             {
                 Time.timeScale = 1f;
                 AlarmManager.Instance?.ResetAlarm();
                 TrustManager.Instance?.ResetTrust();
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             });
-            MakeButton(_canvasRoot.transform, "Main Menu", new Vector2(0, -40), () =>
+            MakeButton(_canvasRoot.transform, "Main Menu", new Vector2(0, -30), () =>
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene("MenuBuilding");
             });
-            MakeButton(_canvasRoot.transform, "Fullscreen: " + (Screen.fullScreen ? "On" : "Off"), new Vector2(0, -120), () =>
+            MakeButton(_canvasRoot.transform, "Fullscreen: " + (Screen.fullScreen ? "On" : "Off"), new Vector2(0, -115), () =>
             {
                 Screen.fullScreen = !Screen.fullScreen;
             });
 
-            MakeSlider(_canvasRoot.transform, "Music", new Vector2(0, -210), 0f, () => AudioManager.Instance != null ? AudioManager.Instance.getMusicVolume() : 1f,
+            MakeSlider(_canvasRoot.transform, "Music", new Vector2(0, -205), 0f, () => AudioManager.Instance != null ? AudioManager.Instance.getMusicVolume() : 1f,
                 v => AudioManager.Instance?.changeMusicVolume(v));
-            MakeSlider(_canvasRoot.transform, "SFX", new Vector2(0, -270), 0f, () => AudioManager.Instance != null ? AudioManager.Instance.getSFXVolume() : 1f,
+            MakeSlider(_canvasRoot.transform, "SFX", new Vector2(0, -265), 0f, () => AudioManager.Instance != null ? AudioManager.Instance.getSFXVolume() : 1f,
                 v => AudioManager.Instance?.changeSFXVolume(v));
         }
 
@@ -145,13 +145,13 @@ namespace TheMole.UI
             btn.onClick.AddListener(onClick);
             var rt = go.GetComponent<RectTransform>();
             rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(320, 56);
+            rt.sizeDelta = new Vector2(360, 52);
 
             var labelGo = new GameObject("Text");
             labelGo.transform.SetParent(go.transform, false);
             var label = labelGo.AddComponent<Text>();
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = 26;
+            label.fontSize = 30;
             label.alignment = TextAnchor.MiddleCenter;
             label.color = Color.white;
             label.text = text;

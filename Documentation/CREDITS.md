@@ -12,16 +12,16 @@
 ## Art
 
 - Interior tileset ("TIlesThief 1", `Assets/Art/TIles/`) — shipped with the jam build.
+- **Kenney — UI Pack** (`Assets/Art/Kenney/UIPack/`) — CC0 — all buttons, sliders, alarm LED, trust bar.
+- **Kenney — RPG Urban Pack** (`Assets/UI/`) — CC0 1.0 (see `Assets/UI/License.txt`) — animated
+  thief/guard character sprites (extracted to `Assets/Art/Kenney/RPGUrban/Characters/`).
 - Character drafts and menu art by the team (`Assets/Art/`).
-
-## Third-party packs in the repository (not referenced by the shipped build)
-
-- **Kenney — RPG Urban Pack** (`Assets/UI/`) — CC0 1.0 (see `Assets/UI/License.txt`).
-  Included in the repo for future art passes; the shipped floors use the interior tileset above.
 
 ## Audio
 
 - Music: "Perfect for Stealth / Sniper Missions" — desifreemusic (`Assets/Audio/Music/`).
+- **Kenney — RPG Audio** (`Assets/Audio/Kenney/`) — CC0 — footsteps, door open/close,
+  safe latch & coins.
 - SFX in `Assets/Audio/sounds/` as shipped with the jam build.
 
 ## Post-jam upgrade notes (v1.1)
@@ -40,3 +40,13 @@
 - Thief and guards use animated 4-direction Kenney RPG Urban characters (guards: dark
   suit; thief: blue-tinted operative).
 - README screenshots re-captured from live gameplay.
+
+## Post-jam upgrade notes (v1.3)
+
+- Room (camera) buttons, main menu, settings, floor-complete and game-over buttons
+  restyled at the PREFAB level (instance overrides were silently reverting scene edits —
+  the durable fix styles the prefab assets themselves).
+- Thief and guards ~2x larger on screen.
+- Kenney RPG Audio wired in: footsteps (thief + guards, speed-scaled, spatial), door
+  open/close, safe latch + coins on opening.
+- Pause menu: bigger buttons and labels.

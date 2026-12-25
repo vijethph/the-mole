@@ -13,13 +13,23 @@ namespace TheMole.Interactables
     public class Safe : MonoBehaviour, IInteractable
     {
         [SerializeField] private Sprite openSprite;
+        [SerializeField] private AudioClip latchClip;
+        [SerializeField] private AudioClip coinsClip;
 
         private bool _isOpened;
         private SpriteRenderer _spriteRenderer;
+        private AudioSource _audio;
 
         private void Awake()
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
+            _audio = GetComponent<AudioSource>();
+            if (_audio is null)
+            {
+                _audio = gameObject.AddComponent<AudioSource>();
+                _audio.playOnAwake = false;
+                _audio.spatialBlend = 0.6f;
+            }
         }
 
         /// <inheritdoc/>
@@ -31,6 +41,12 @@ namespace TheMole.Interactables
 
             if (_spriteRenderer is not null && openSprite is not null)
                 _spriteRenderer.sprite = openSprite;
+
+            if (_audio is not null)
+            {
+                if (latchClip is not null) _audio.PlayOneShot(latchClip);
+                if (coinsClip is not null) _audio.PlayOneShot(coinsClip, 0.8f);
+            }
 
             GameManager.Instance.OnSafeOpened();
         }

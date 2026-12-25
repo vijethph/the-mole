@@ -960,10 +960,6 @@ PrefabInstance:
       propertyPath: m_Type
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 840936877523936476, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
     - target: {fileID: 1307230415938130242, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
       propertyPath: m_TagString
       value: LightSwitch
@@ -1064,10 +1060,6 @@ PrefabInstance:
       propertyPath: m_Type
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 4767451897848815091, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 0}
     - target: {fileID: 5211098572916026070, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
       propertyPath: settingsGroup
       value: 
@@ -1080,10 +1072,6 @@ PrefabInstance:
       propertyPath: m_Type
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 7880317641965350592, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
     - target: {fileID: 8287904835492477281, guid: a44f57338d2aea444bc694654c58a91e, type: 3}
       propertyPath: m_TagString
       value: LightSwitch
