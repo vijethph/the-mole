@@ -45,6 +45,25 @@ namespace TheMole.Interactables
                 _spriteRenderer.sprite = _isOpen ? openSprite : closedSprite;
         }
 
+        /// <summary>
+        /// Opens the door for a guard (NavMesh pathing crosses doorways).
+        /// Locked doors refuse, matching <see cref="Interact"/>.
+        /// </summary>
+        public void OpenForGuard()
+        {
+            if (isLocked || _isOpen) return;
+            _isOpen = true;
+            if (_physicsCollider is not null) _physicsCollider.enabled = false;
+            if (_spriteRenderer is not null && openSprite is not null)
+                _spriteRenderer.sprite = openSprite;
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            if (other.CompareTag("Guard"))
+                OpenForGuard();
+        }
+
         /// <inheritdoc/>
         public string GetInteractionPrompt() =>
             isLocked ? "Locked" : (_isOpen ? "Close Door" : "Open Door");

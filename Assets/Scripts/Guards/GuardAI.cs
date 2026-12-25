@@ -1,15 +1,20 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
+using TheMole.Interactables;
 using TheMole.Managers;
 using TheMole.Player;
 
 namespace TheMole.Guards
 {
     /// <summary>
-    /// Four-state patrol AI: Patrolling -> Idle -> Investigating -> Returning.
-    /// Uses direct Rigidbody2D velocity — no NavMesh required.
+    /// Guard AI: Patrolling -> Idle -> Investigating -> Returning, plus
+    /// AlarmResponse and ChaseThief. Movement is NavMesh-based (NavMeshPlus
+    /// 2D surfaces) — agents path around walls globally instead of steering
+    /// locally. Detection fills a suspicion meter before catching the thief.
     /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
     public class GuardAI : MonoBehaviour
     {
         [Header("Patrol")]
@@ -19,23 +24,17 @@ namespace TheMole.Guards
         [SerializeField] private float idleJitterMin = 0f;
         [SerializeField] private float idleJitterMax = 2f;
         [SerializeField] private float minimumFacingSpeed = 0.05f;
-        [SerializeField] private float patrolStuckDistanceThreshold = 0.35f;
-        [SerializeField] private float patrolStuckTimeout = 0.75f;
 
         [Header("Detection")]
         [SerializeField] private float visionRange = 8f;
         [SerializeField] private float visionAngle = 90f;
         [SerializeField] private LayerMask playerLayer;   // assign "Player" layer in Inspector
         [SerializeField] private LayerMask obstacleLayer; // assign "Walls" layer in Inspector
+        [SerializeField] private float suspicionFillTime = 1.2f;
+        [SerializeField] private float suspicionDecayRate = 0.5f;
 
         [Header("Investigation")]
         [SerializeField] private float investigateDuration = 10f;
-
-        [Header("Wall Avoidance")]
-        [SerializeField] private float steerRayLength = 1.2f;
-        [SerializeField] private float steerRayAngle = 45f;
-        [SerializeField] private float steerForce = 2.5f;
-        [SerializeField] private float obstacleSlideForce = 1.2f;
 
         private enum State { Patrolling, Idle, Investigating, Returning, AlarmResponse, ChaseThief }
         private State _state = State.Patrolling;
@@ -45,11 +44,24 @@ namespace TheMole.Guards
         private float _investigateTimer;
         private Vector2 _alarmTarget;
         private float _alarmSearchTimer;
+        private int _alarmPhase; // 0 = traveling to alarm, 1 = sweeping
+        private readonly List<Vector2> _sweepPoints = new();
+        private int _sweepIndex;
+        private bool _alarmNotified;
         private Vector2 _chaseTarget;
-        private float _patrolStuckTimer;
+        private float _chaseRetargetTimer;
 
-        private Rigidbody2D _rb;
-        private float _baseMoveSpeed;
+        private NavMeshAgent _agent;
+        private SuspicionMeter _suspicion;
+        private readonly Collider2D[] _visionBuffer = new Collider2D[8];
+        private readonly Collider2D[] _doorBuffer = new Collider2D[8];
+        private float _doorCheckTimer;
+        private bool _canSeeThief;
+        private ThiefController _seenThief;
+        private Vector2 _lastKnownThiefPos;
+
+        private bool _hasDestination;
+        private Vector2 _currentDestination;
 
         // FOV cone renderer (child named "FOVCone")
         private SpriteRenderer _fovRenderer;
@@ -59,14 +71,22 @@ namespace TheMole.Guards
         private static readonly Color FovColorInvestigate = new Color(1.00f, 0.55f, 0.00f, 0.47f); // orange
         private static readonly Color FovColorDetected = new Color(1.00f, 0.12f, 0.12f, 0.71f); // red
 
+        // NavMeshAgent on Unity 2022.3 sticks when moving exactly along +Y (x == 0);
+        // nudge destinations off the axis (NavMeshPlus wiki workaround).
+        private const float AgentDrift = 0.0001f;
+
+        /// <summary>Current suspicion fill 0..1 (exposed for verification tooling).</summary>
+        public float SuspicionValue => _suspicion?.Value ?? 0f;
 
         private void Awake()
         {
-            _rb = GetComponent<Rigidbody2D>();
-            _baseMoveSpeed = moveSpeed;
+            _agent = GetComponent<NavMeshAgent>();
+            // NavMeshAgent would rotate the object off the 2D plane; we face sprites ourselves.
+            _agent.updateRotation = false;
+            _agent.updateUpAxis = false;
+            _suspicion = new SuspicionMeter(suspicionFillTime, suspicionDecayRate);
 
             // Cache the FOVCone SpriteRenderer from the child named "FOVCone".
-            // Using Find on a known child name is safe in Awake (child already exists on the prefab).
             Transform fovTransform = transform.Find("FOVCone");
             if (fovTransform is not null)
                 _fovRenderer = fovTransform.GetComponent<SpriteRenderer>();
@@ -74,10 +94,30 @@ namespace TheMole.Guards
             SetFovColour(FovColorPatrol);
         }
 
+        private void OnDisable()
+        {
+            // E.g. knockout disables this component — a NavMeshAgent is a separate
+            // component that would otherwise keep walking the guard's corpse along.
+            if (_agent != null)
+                _agent.isStopped = true;
+        }
+
         private void FixedUpdate()
         {
-            // Detection runs every physics frame regardless of movement state.
             CheckForThief();
+            _suspicion.Tick(Time.fixedDeltaTime, _canSeeThief);
+
+            if (_suspicion.CrossedInvestigateThreshold && _state != State.AlarmResponse && _state != State.ChaseThief)
+                OrderInvestigate(_lastKnownThiefPos);
+
+            if (_suspicion.IsFull && _seenThief is not null)
+            {
+                OnThiefDetected(_seenThief);
+                _suspicion.Reset();
+            }
+
+            UpdateFovColour();
+            TryOpenNearbyDoors();
 
             switch (_state)
             {
@@ -95,61 +135,33 @@ namespace TheMole.Guards
             if (waypoints is null || waypoints.Length == 0) return;
 
             Vector2 target = waypoints[_waypointIndex].position;
-            float distanceToTarget = Vector2.Distance(transform.position, target);
-
-            if (distanceToTarget < waypointThreshold)
-            {
-                _rb.velocity = Vector2.zero;
-                _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
-                _patrolStuckTimer = 0f;
-                StartCoroutine(IdlePause());
-                return;
-            }
-
-            Vector2 direction = (target - (Vector2)transform.position).normalized;
-            direction = ApplyWallAvoidance(direction);
-
-            _rb.velocity = direction * moveSpeed;
+            DriveTo(target, moveSpeed);
             FaceByVelocity();
 
-            if (distanceToTarget > patrolStuckDistanceThreshold &&
-                _rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
+            if (HasArrived(target))
             {
-                _patrolStuckTimer += Time.fixedDeltaTime;
-
-                if (_patrolStuckTimer >= patrolStuckTimeout)
-                {
-                    _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
-                    _patrolStuckTimer = 0f;
-                    _rb.velocity = Vector2.zero;
-                }
-            }
-            else
-            {
-                _patrolStuckTimer = 0f;
+                StopAgent();
+                _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                StartCoroutine(IdlePause());
             }
         }
 
         private IEnumerator IdlePause()
         {
             _state = State.Idle;
-            _patrolStuckTimer = 0f;
             yield return new WaitForSeconds(Random.Range(idleJitterMin, idleJitterMax));
             _state = State.Patrolling;
         }
 
         private void Investigate()
         {
-            Vector2 direction = (_investigateTarget - (Vector2)transform.position).normalized;
-            direction = ApplyWallAvoidance(direction);
-            _rb.velocity = direction * moveSpeed;
+            DriveTo(_investigateTarget, moveSpeed);
             FaceByVelocity();
 
-            if (Vector2.Distance(transform.position, _investigateTarget) < waypointThreshold)
+            if (HasArrived(_investigateTarget))
             {
-                _rb.velocity = Vector2.zero;
+                StopAgent();
                 _investigateTimer -= Time.fixedDeltaTime;
-
                 if (_investigateTimer <= 0f)
                     _state = State.Returning;
             }
@@ -163,142 +175,188 @@ namespace TheMole.Guards
         {
             _investigateTarget = targetPosition;
             _investigateTimer = investigateDuration;
-            _patrolStuckTimer = 0f;
+            _hasDestination = false;
             _state = State.Investigating;
-            SetFovColour(FovColorInvestigate); // orange cone while investigating
         }
 
-        // <summary>
+        /// <summary>
         /// Called by AlarmManager when an alarm is raised.
-        /// Guard sprints to <paramref name="alarmPosition"/> and searches for
+        /// Guard sprints to the nearest active alarm and sweeps the area for
         /// <paramref name="searchDuration"/> seconds before resuming patrol.
         /// </summary>
         public void RespondToAlarm(Vector2 alarmPosition, float searchDuration)
         {
-            _alarmTarget = alarmPosition;
+            _alarmTarget = NearestActiveAlarm(alarmPosition);
             _alarmSearchTimer = searchDuration;
-            _patrolStuckTimer = 0f;
+            _alarmPhase = 0;
+            _sweepPoints.Clear();
+            _sweepIndex = 0;
+            _alarmNotified = false;
+            _hasDestination = false;
             _state = State.AlarmResponse;
-            SetFovColour(FovColorDetected); // red cone during alarm response
+        }
+
+        private Vector2 NearestActiveAlarm(Vector2 fallback)
+        {
+            if (AlarmManager.Instance is null) return fallback;
+            Vector2 best = fallback;
+            float bestDist = float.MaxValue;
+            foreach (Vector2 pos in AlarmManager.Instance.ActiveAlarmPositions)
+            {
+                float d = Vector2.Distance(transform.position, pos);
+                if (d < bestDist) { bestDist = d; best = pos; }
+            }
+            return best;
         }
 
         private void AlarmResponseBehavior()
         {
-            float distToTarget = Vector2.Distance(transform.position, _alarmTarget);
-
-            if (distToTarget > waypointThreshold)
+            if (_alarmPhase == 0)
             {
-                // Sprint to alarm source.
-                Vector2 direction = (_alarmTarget - (Vector2)transform.position).normalized;
-                direction = ApplyWallAvoidance(direction);
-                _rb.velocity = direction * (moveSpeed * 1.5f); // sprint speed
+                DriveTo(_alarmTarget, moveSpeed * 1.5f); // sprint
                 FaceByVelocity();
-
-                if (_rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
+                if (HasArrived(_alarmTarget))
                 {
-                    _alarmSearchTimer -= Time.fixedDeltaTime;
-                    if (_alarmSearchTimer <= 0f)
-                    {
-                        _state = State.Returning;
-                        SetFovColour(FovColorPatrol);
-                    }
+                    _alarmPhase = 1;
+                    BuildSweepPoints(_alarmTarget);
+                    _hasDestination = false;
+                }
+                return;
+            }
+
+            // Sweeping: spend the search budget visiting sample points around the source.
+            _alarmSearchTimer -= Time.fixedDeltaTime;
+            if (_alarmSearchTimer <= 0f)
+            {
+                FinishAlarmResponse();
+                return;
+            }
+
+            if (_sweepIndex < _sweepPoints.Count)
+            {
+                Vector2 point = _sweepPoints[_sweepIndex];
+                DriveTo(point, moveSpeed * 1.2f);
+                FaceByVelocity();
+                if (HasArrived(point))
+                {
+                    _sweepIndex++;
+                    _hasDestination = false;
                 }
             }
             else
             {
-                // Arrived — search in place for searchDuration.
-                _rb.velocity = Vector2.zero;
-                _alarmSearchTimer -= Time.fixedDeltaTime;
-
-                if (_alarmSearchTimer <= 0f)
-                {
-                    // Search done — resume patrol from nearest waypoint.
-                    _state = State.Returning;
-                    SetFovColour(FovColorPatrol);
-                }
+                StopAgent();
             }
+        }
+
+        private void BuildSweepPoints(Vector2 center)
+        {
+            _sweepPoints.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float radius = Random.Range(1.5f, 3.5f);
+                Vector3 candidate = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                    _sweepPoints.Add(hit.position);
+                if (_sweepPoints.Count >= 2 && i == 2) break;
+            }
+            _sweepIndex = 0;
+        }
+
+        private void FinishAlarmResponse()
+        {
+            StopAgent();
+            if (!_alarmNotified)
+            {
+                _alarmNotified = true;
+                AlarmManager.Instance?.NotifyGuardSearchComplete(this);
+            }
+            _state = State.Returning;
         }
 
         private void ReturnToPath()
         {
             _waypointIndex = FindNearestWaypoint();
-            _patrolStuckTimer = 0f;
+            _hasDestination = false;
             _state = State.Patrolling;
-            SetFovColour(FovColorPatrol); // back to yellow on resuming patrol
         }
 
         /// <summary>
         /// Called by GameManager when the thief is detected.
-        /// Guard sprints to the thief's last known position.
+        /// Guard sprints to the thief, re-targeting while visible and
+        /// continuing to the last-known position when sight is lost.
         /// </summary>
         public void StartChasingThief(Vector2 thiefPosition)
         {
             _chaseTarget = thiefPosition;
-            _patrolStuckTimer = 0f;
+            _lastKnownThiefPos = thiefPosition;
+            _chaseRetargetTimer = 0f;
+            _hasDestination = false;
             _state = State.ChaseThief;
-            SetFovColour(FovColorDetected);
         }
 
         private void ChaseThiefBehavior()
         {
-            float distToTarget = Vector2.Distance(transform.position, _chaseTarget);
-
-            if (distToTarget > waypointThreshold)
+            _chaseRetargetTimer -= Time.fixedDeltaTime;
+            if (_canSeeThief)
             {
-                Vector2 direction = (_chaseTarget - (Vector2)transform.position).normalized;
-                direction = ApplyWallAvoidance(direction);
-                _rb.velocity = direction * (moveSpeed * 1.5f);
-                FaceByVelocity();
-                return;
+                _lastKnownThiefPos = _seenThief.transform.position;
+                if (_chaseRetargetTimer <= 0f)
+                {
+                    _chaseTarget = _lastKnownThiefPos;
+                    _hasDestination = false;
+                    _chaseRetargetTimer = 0.25f;
+                }
             }
 
-            _rb.velocity = Vector2.zero;
+            DriveTo(_chaseTarget, moveSpeed * 1.5f);
+            FaceByVelocity();
+
+            if (HasArrived(_chaseTarget) && !_canSeeThief)
+                StopAgent();
         }
 
-        private Vector2 ApplyWallAvoidance(Vector2 desiredDirection)
+        // ---- NavMesh movement helpers ----
+
+        private void DriveTo(Vector2 destination, float speed)
         {
-            if (desiredDirection == Vector2.zero)
-                return desiredDirection;
+            if (_agent is null) return;
 
-            Vector2 origin = _rb.position;
-            Vector2 steer = desiredDirection;
-            float[] angles = { 0f, steerRayAngle, -steerRayAngle, steerRayAngle * 0.5f, -steerRayAngle * 0.5f };
-            bool frontBlocked = false;
-            Vector2 frontNormal = Vector2.zero;
+            _agent.isStopped = false;
+            _agent.speed = speed;
 
-            foreach (float angle in angles)
+            Vector3 target = destination;
+            if (Mathf.Abs(transform.position.x - target.x) < AgentDrift)
+                target += new Vector3(AgentDrift, 0f, 0f);
+
+            if (!_hasDestination || Vector2.Distance(_currentDestination, target) > 0.4f)
             {
-                Vector2 rayDirection = Quaternion.Euler(0f, 0f, angle) * desiredDirection;
-                RaycastHit2D hit = Physics2D.Raycast(origin, rayDirection, steerRayLength, obstacleLayer);
-
-                if (hit.collider is null)
-                    continue;
-
-                if (Mathf.Abs(angle) < 0.001f)
-                {
-                    frontBlocked = true;
-                    frontNormal = hit.normal;
-                }
-
-                float proximity = 1f - (hit.distance / Mathf.Max(steerRayLength, 0.01f));
-                steer += hit.normal * (proximity * steerForce);
+                _agent.SetDestination(target);
+                _currentDestination = target;
+                _hasDestination = true;
             }
+        }
 
-            if (frontBlocked)
-            {
-                Vector2 tangentA = Vector2.Perpendicular(frontNormal).normalized;
-                Vector2 tangentB = -tangentA;
-                Vector2 chosenTangent = Vector2.Dot(tangentA, desiredDirection) >= Vector2.Dot(tangentB, desiredDirection)
-                    ? tangentA
-                    : tangentB;
-                steer += chosenTangent * obstacleSlideForce;
-            }
+        private bool HasArrived(Vector2 destination)
+        {
+            if (_agent is null)
+                return Vector2.Distance(transform.position, destination) < waypointThreshold;
+            if (_agent.pathPending) return false;
+            if (_agent.pathStatus == NavMeshPathStatus.PathInvalid) return true;
+            return _agent.remainingDistance <= _agent.stoppingDistance + 0.05f
+                || Vector2.Distance(transform.position, destination) < waypointThreshold;
+        }
 
-            return steer.normalized;
+        private void StopAgent()
+        {
+            if (_agent is not null) _agent.isStopped = true;
+            _hasDestination = false;
         }
 
         private int FindNearestWaypoint()
         {
+            if (waypoints is null || waypoints.Length == 0) return 0;
             int nearest = 0;
             float minDist = float.MaxValue;
 
@@ -313,13 +371,17 @@ namespace TheMole.Guards
 
         private void CheckForThief()
         {
-            // 1. Broad-phase: find all colliders in vision radius on the Player layer.
-            Collider2D[] hits = Physics2D.OverlapCircleAll(
-                transform.position, visionRange, playerLayer);
+            _canSeeThief = false;
+            _seenThief = null;
 
-            foreach (Collider2D hit in hits)
+            // 1. Broad-phase: find colliders in vision radius on the Player layer (no alloc).
+            int count = Physics2D.OverlapCircleNonAlloc(
+                transform.position, visionRange, _visionBuffer, playerLayer);
+
+            for (int i = 0; i < count; i++)
             {
-                if (!hit.CompareTag("Thief")) continue;
+                Collider2D hit = _visionBuffer[i];
+                if (hit is null || !hit.CompareTag("Thief")) continue;
 
                 // 2. Angle check: is the thief inside the guard's forward cone?
                 Vector2 dirToThief = (hit.transform.position - transform.position).normalized;
@@ -328,14 +390,37 @@ namespace TheMole.Guards
                 if (angleToThief > visionAngle / 2f) continue;
 
                 // 3. Line-of-sight: raycast against Walls layer.
-                //    A wall hit before reaching the thief blocks vision.
                 RaycastHit2D ray = Physics2D.Raycast(
                     transform.position, dirToThief, visionRange, obstacleLayer);
 
                 bool clear = ray.collider is null || ray.collider.CompareTag("Thief");
 
                 if (clear)
-                    OnThiefDetected(hit.GetComponent<ThiefController>());
+                {
+                    _canSeeThief = true;
+                    _seenThief = hit.GetComponent<ThiefController>();
+                    _lastKnownThiefPos = hit.transform.position;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>
+        /// NavMesh paths cross doorways (doors are ignored in the bake), so a guard
+        /// must open doors by proximity — trigger zones alone are unreliable when
+        /// the agent approaches a panel edge-on.
+        /// </summary>
+        private void TryOpenNearbyDoors()
+        {
+            _doorCheckTimer -= Time.fixedDeltaTime;
+            if (_doorCheckTimer > 0f) return;
+            _doorCheckTimer = 0.1f;
+
+            int count = Physics2D.OverlapCircleNonAlloc(transform.position, 1.4f, _doorBuffer);
+            for (int i = 0; i < count; i++)
+            {
+                var door = _doorBuffer[i]?.GetComponent<Door>();
+                if (door != null) door.OpenForGuard();
             }
         }
 
@@ -343,7 +428,7 @@ namespace TheMole.Guards
         {
             if (thief is null) return;
             SetFovColour(FovColorDetected);
-            thief.OnCaught(); // floor restart only — no alarm raised
+            thief.OnCaught(); // catch-resolution flow in GameManager (knockout window) — no alarm raised
         }
 
         /// <summary>
@@ -353,6 +438,23 @@ namespace TheMole.Guards
         {
             if (_fovRenderer is not null)
                 _fovRenderer.color = colour;
+        }
+
+        private void UpdateFovColour()
+        {
+            Color colour = _state switch
+            {
+                State.AlarmResponse => FovColorDetected,
+                State.ChaseThief => FovColorDetected,
+                State.Investigating => FovColorInvestigate,
+                _ => FovColorPatrol,
+            };
+
+            // While suspicious but not yet caught/alarming, lerp toward orange by fill level.
+            if (_state == State.Patrolling || _state == State.Idle || _state == State.Returning)
+                colour = Color.Lerp(FovColorPatrol, FovColorInvestigate, _suspicion.Value);
+
+            SetFovColour(colour);
         }
 
         /// <summary>Rotates the guard sprite to face its movement direction.</summary>
@@ -365,10 +467,10 @@ namespace TheMole.Guards
 
         private void FaceByVelocity()
         {
-            if (_rb.velocity.sqrMagnitude < (minimumFacingSpeed * minimumFacingSpeed))
-                return;
-
-            FaceDirection(_rb.velocity.normalized);
+            if (_agent is null) return;
+            Vector3 v = _agent.velocity;
+            if (v.sqrMagnitude < minimumFacingSpeed * minimumFacingSpeed) return;
+            FaceDirection(new Vector2(v.x, v.y));
         }
 
         /// <summary>Draws vision radius and forward-cone edges in the Scene view (editor only).</summary>
