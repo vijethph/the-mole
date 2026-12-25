@@ -12,16 +12,17 @@
 ## Art
 
 - Interior tileset ("TIlesThief 1", `Assets/Art/TIles/`) — shipped with the jam build.
-- **Kenney — UI Pack** (`Assets/Art/Kenney/UIPack/`) — CC0 — all buttons, sliders, alarm LED, trust bar.
-- **Kenney — RPG Urban Pack** (`Assets/UI/`) — CC0 1.0 (see `Assets/UI/License.txt`) — animated
-  thief/guard character sprites (extracted to `Assets/Art/Kenney/RPGUrban/Characters/`).
+- **Kenney — UI Pack** (`Assets/Art/Kenney/UIPack/`) — CC0 — buttons, sliders, alarm LED
+  (trimmed to the 9 sprites the game uses).
+- **Kenney — RPG Urban Pack** — CC0 — animated thief/guard character sprites
+  (`Assets/Art/Kenney/RPGUrban/Characters/`).
 - Character drafts and menu art by the team (`Assets/Art/`).
 
 ## Audio
 
 - Music: "Perfect for Stealth / Sniper Missions" — desifreemusic (`Assets/Audio/Music/`).
 - **Kenney — RPG Audio** (`Assets/Audio/Kenney/`) — CC0 — footsteps, door open/close,
-  safe latch & coins.
+  safe latch & coins (trimmed to the 10 clips the game uses).
 - SFX in `Assets/Audio/sounds/` as shipped with the jam build.
 
 ## Post-jam upgrade notes (v1.1)
