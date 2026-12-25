@@ -14,6 +14,8 @@ namespace TheMole.UI
         public bool IsPaused { get; private set; }
 
         // Kenney UI pack sprites (Resources/UI) — null-safe fallback to flat colours.
+        // Silver buttons are recoloured dark yellow with white labels.
+        private static readonly Color DarkYellow = new Color(0.78f, 0.62f, 0.18f);
         private static Sprite ButtonSprite => Resources.Load<Sprite>("UI/ui_button_grey");
         private static Sprite SliderBgSprite => Resources.Load<Sprite>("UI/ui_slider_bg");
         private static Sprite SliderHandleSprite => Resources.Load<Sprite>("UI/ui_slider_handle");
@@ -209,11 +211,11 @@ namespace TheMole.UI
             {
                 img.sprite = ButtonSprite;
                 img.type = Image.Type.Sliced;
-                img.color = Color.white;
+                img.color = DarkYellow;
             }
             else
             {
-                img.color = new Color(0.16f, 0.2f, 0.28f, 0.95f);
+                img.color = new Color(0.55f, 0.42f, 0.12f, 0.95f); // flat dark-yellow fallback
             }
         }
 
