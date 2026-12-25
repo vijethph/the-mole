@@ -9,10 +9,15 @@ namespace TheMole.Managers
 {
     public class PlayerManager : MonoBehaviour
     {
-
         Mole mole;
         ThiefController thief;
         BasePlayer playerActive;
+
+        /// <summary>Fired whenever the active character changes (for UI indicators).</summary>
+        public event System.Action<BasePlayer> OnActiveChanged;
+
+        /// <summary>The currently controlled character (Thief or Mole), or null.</summary>
+        public BasePlayer ActiveCharacter => playerActive;
 
         public void Start()
         {
@@ -30,6 +35,34 @@ namespace TheMole.Managers
                 setCharacter(mole);
             else
                 Debug.LogError("[PlayerManager] No ThiefController or Mole found in scene.");
+        }
+
+        private void Update()
+        {
+            // Tab switches characters — implemented here so it works regardless of
+            // uGUI selection state (the Change button's selected-ness no longer matters).
+            if (Input.GetKeyDown(KeyCode.Tab))
+                TryTabSwitch();
+        }
+
+        /// <summary>
+        /// Tab entry point (public for testing). Switches characters unless a
+        /// blocking UI owns the screen (pause menu, game-over/complete menus).
+        /// </summary>
+        public void TryTabSwitch()
+        {
+            if (IsUiBlockingInput()) return;
+            changeCharacter();
+        }
+
+        private static bool IsUiBlockingInput()
+        {
+            TheMole.UI.PauseMenu pause = FindAnyObjectByType<TheMole.UI.PauseMenu>();
+            if (pause is not null && pause.IsPaused) return true;
+
+            if (GameManager.Instance is not null && GameManager.Instance.IsEndStateOpen) return true;
+
+            return false;
         }
 
         public void changeCharacter()
@@ -76,6 +109,8 @@ namespace TheMole.Managers
 
             playerActive = player;
             playerActive.setUp();
+
+            OnActiveChanged?.Invoke(playerActive);
 
             Debug.Log($"[PlayerManager] Active character set to: {playerActive.GetType().Name}");
         }

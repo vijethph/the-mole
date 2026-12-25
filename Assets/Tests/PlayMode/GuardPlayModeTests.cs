@@ -46,6 +46,57 @@ namespace TheMole.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator TabSwitch_SwitchesCharacters_BlocksWhenPaused()
+        {
+            yield return SceneManager.LoadSceneAsync("Floor1", LoadSceneMode.Single);
+            for (int i = 0; i < 5; i++) yield return null;
+
+            var managers = ByTypeName("PlayerManager");
+            Assert.IsTrue(managers.Count > 0, "PlayerManager missing in Floor1");
+            var pm = managers[0];
+            var activeField = pm.GetType().GetField("playerActive", BindingFlags.NonPublic | BindingFlags.Instance);
+
+            // Game starts as the Thief.
+            Assert.AreEqual("ThiefController", activeField.GetValue(pm)?.GetType().Name,
+                "game should start controlling the Thief");
+
+            // Tab switch -> Mole.
+            pm.GetType().GetMethod("TryTabSwitch").Invoke(pm, null);
+            Assert.AreEqual("Mole", activeField.GetValue(pm)?.GetType().Name,
+                "Tab should switch Thief -> Mole");
+
+            // Tab switch back -> Thief.
+            pm.GetType().GetMethod("TryTabSwitch").Invoke(pm, null);
+            Assert.AreEqual("ThiefController", activeField.GetValue(pm)?.GetType().Name,
+                "Tab should switch Mole -> Thief");
+
+            // While paused, Tab must not switch.
+            var pauseMenus = ByTypeName("PauseMenu");
+            Assert.IsTrue(pauseMenus.Count > 0, "PauseMenu missing");
+            var pause = pauseMenus[0];
+            pause.GetType().GetMethod("Pause").Invoke(pause, null);
+            pm.GetType().GetMethod("TryTabSwitch").Invoke(pm, null);
+            Assert.AreEqual("ThiefController", activeField.GetValue(pm)?.GetType().Name,
+                "Tab must not switch while paused");
+            pause.GetType().GetMethod("Resume").Invoke(pause, null);
+
+            // The Change button's indicator shows the active character.
+            var buttons = ByTypeName("ButtonChangeCharacter");
+            Assert.IsTrue(buttons.Count > 0, "ButtonChangeCharacter missing in Floor1");
+            Component indicatorLabel = null;
+            foreach (var c in buttons[0].GetComponentsInChildren<Component>(true))
+                if (c != null && c.GetType().Name == "TextMeshProUGUI") { indicatorLabel = c; break; }
+            Assert.IsNotNull(indicatorLabel, "Change button missing a TMP label for the indicator");
+            var textProp = indicatorLabel.GetType().GetProperty("text");
+            Assert.AreEqual("THIEF", textProp.GetValue(indicatorLabel) as string,
+                "indicator should show THIEF while the thief is active");
+            pm.GetType().GetMethod("TryTabSwitch").Invoke(pm, null);
+            yield return null;
+            Assert.AreEqual("MOLE", textProp.GetValue(indicatorLabel) as string,
+                "indicator should show MOLE after switching");
+        }
+
+        [UnityTest]
         public IEnumerator GuardAI_Floor1_Gates()
         {
             yield return SceneManager.LoadSceneAsync("Floor1", LoadSceneMode.Single);
