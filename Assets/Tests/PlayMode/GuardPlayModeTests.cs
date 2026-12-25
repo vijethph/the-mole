@@ -328,6 +328,16 @@ namespace TheMole.PlayModeTests
                     g.name + " renders at " + gWorldSize.ToString("0.00") + " world units — outside the readable 1.2-2.5 band (import/scale regression?)");
             }
 
+            // --- Phantom duplicate regression: ThiefRoot must carry only the real Thief
+            // (a bad prefab upgrade once spawned a static twin at the spawn point) ---
+            var thiefRootGo = GameObject.Find("ThiefRoot");
+            Assert.IsNotNull(thiefRootGo, "ThiefRoot missing in Floor1");
+            var phantomBody = thiefRootGo.transform.Find("Body");
+            Assert.IsNull(phantomBody, "ThiefRoot has a root-level Body sprite — phantom duplicate thief");
+            var realThief = thiefRootGo.transform.Find("Thief");
+            Assert.IsNotNull(realThief, "ThiefRoot missing its Thief child");
+            Assert.IsNotNull(realThief.Find("Body"), "Thief missing its Body sprite holder");
+
             // --- Alarm: guards converge on the source, then alarm auto-resets ---
             var traps = ByTypeName("LaserTrap");
             Assert.IsTrue(traps.Count > 0, "Floor1 needs a LaserTrap for the alarm gate");
