@@ -24,8 +24,15 @@ public class AudioManager : MonoBehaviour
         }
         Instance = this;
 
-        GameObject persistentRoot = transform.root.gameObject;
-        DontDestroyOnLoad(persistentRoot);
+        // Persist ONLY the audio manager (music continuity). Marking the whole
+        // Managers root DontDestroyOnLoad left a stale PlayerManager/Mole alive
+        // across scene loads, which broke character switching after floor restarts.
+        // MusicSource/SFXSource are authored as siblings under the Managers root,
+        // so bring them along before that root dies with the scene.
+        if (musicSource != null) musicSource.transform.SetParent(transform, false);
+        if (sfxSource != null) sfxSource.transform.SetParent(transform, false);
+        transform.SetParent(null); // DontDestroyOnLoad requires a root object
+        DontDestroyOnLoad(gameObject);
     }
 
 
@@ -63,13 +70,27 @@ public class AudioManager : MonoBehaviour
 
     public void changeMusicVolume(float newVolume)
     {
-        musicSource.volume = newVolume;
+        _baseMusicVolume = newVolume;
+        if (musicSource != null)
+            musicSource.volume = newVolume * (_musicDucked ? 0.4f : 1f);
+    }
+
+    private bool _musicDucked;
+    private float _baseMusicVolume = 1f;
+
+    /// <summary>Ducks music while an alarm is active (called by AlarmFeedback).</summary>
+    public void SetMusicDuck(bool ducked)
+    {
+        if (_musicDucked == ducked) return;
+        _musicDucked = ducked;
+        if (musicSource != null)
+            musicSource.volume = _baseMusicVolume * (ducked ? 0.4f : 1f);
     }
 
 
     public float getMusicVolume()
     {
-        return musicSource.volume;
+        return _baseMusicVolume;
     }
 
     public float getSFXVolume()

@@ -30,6 +30,9 @@ namespace TheMole.Managers
         private bool _isGameOverUiOpen;
         private bool _isActiveInstance;
 
+        /// <summary>True while a game-over/complete end-state menu owns the screen (pause must not fight it).</summary>
+        public bool IsEndStateOpen => _isGameOverUiOpen;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)

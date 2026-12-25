@@ -28,12 +28,13 @@ Built for the **2026 UCD NetSoc Game Jam** by a team of two students. The game w
 
 ## Features
 
-- Dual control over the thief and the mole
-- Top-down stealth gameplay
+- Dual control over the thief and the mole (`Tab` switches instantly)
+- Top-down stealth gameplay with NavMesh-driven guard patrols and suspicion-meter detection
 - Camera scouting and guard diversion
 - Partition-based visibility and room navigation
 - Deterministic malfunctions and a global trust system
 - Hand-authored floors with one safe and one exit each
+- Kenney CC0 UI and character art (see Credits)
 
 ## Built With
 
@@ -67,7 +68,11 @@ Built for the **2026 UCD NetSoc Game Jam** by a team of two students. The game w
 
 ## Credits
 
-- Third-party assets used in the jam build are credited in-game and/or alongside the release.
+- **NavMeshPlus** (h8man) — MIT — guard pathfinding. <https://github.com/h8man/NavMeshPlus>
+- **Kenney UI Pack** — CC0 — all menu/HUD buttons, sliders, alarm LED, trust bar. <https://kenney.nl/assets/ui-pack>
+- **Kenney RPG Urban Pack** — CC0 — animated thief/guard character sprites. <https://kenney.nl/assets/rpg-urban-pack>
+- Music: "Perfect for Stealth / Sniper Missions" — desifreemusic; SFX as shipped with the jam build.
+- Everything else by the team (see README).
 
 ## Contact
 
