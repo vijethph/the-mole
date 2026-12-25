@@ -97,6 +97,89 @@ namespace TheMole.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator Floors2to5_GuardsPatrolAndRespond()
+        {
+            foreach (string floor in new[] { "Floor2", "Floor3", "Floor4", "Floor5" })
+            {
+                yield return SceneManager.LoadSceneAsync(floor, LoadSceneMode.Single);
+                for (int i = 0; i < 5; i++) yield return null;
+
+                var guards = ByTypeName("GuardAI");
+                Assert.That(guards, Has.Count.GreaterThanOrEqualTo(4), floor + " should have 4+ guards");
+
+                var startPos = new Vector3[guards.Count];
+                for (int i = 0; i < guards.Count; i++)
+                {
+                    var agent = guards[i].GetComponent<NavMeshAgent>();
+                    Assert.IsNotNull(agent, floor + " guard missing NavMeshAgent");
+                    Assert.IsTrue(agent.isOnNavMesh, floor + " " + guards[i].name + " not on NavMesh");
+                    startPos[i] = guards[i].transform.position;
+                }
+
+                float elapsed = 0f;
+                while (elapsed < 2f)
+                {
+                    elapsed += Time.deltaTime;
+                    yield return null;
+                }
+
+                int moved = 0;
+                for (int i = 0; i < guards.Count; i++)
+                    if (Vector3.Distance(startPos[i], guards[i].transform.position) > 0.5f) moved++;
+                Assert.That(moved, Is.GreaterThanOrEqualTo(guards.Count / 2),
+                    floor + ": at least half the guards should patrol-move within 2s");
+
+                var alarmManager = SingletonOf("AlarmManager");
+                Assert.IsNotNull(alarmManager, floor + " missing AlarmManager");
+                Vector2 alarmPos = guards[0].transform.position;
+                alarmManager.GetType().GetMethod("RaiseAlarm").Invoke(alarmManager, new object[] { alarmPos });
+                Assert.AreEqual("Active", GetProp(alarmManager, "CurrentState").ToString(),
+                    floor + ": alarm should go Active when raised");
+
+                // Animator sanity: every guard has directional walk art.
+                foreach (var g in guards)
+                {
+                    var body = g.transform.Find("Body");
+                    Assert.IsNotNull(body, floor + " " + g.name + " missing Body sprite holder");
+                    var bodyAnim = body.GetComponent("TopDownCharacterAnimator");
+                    Assert.IsNotNull(bodyAnim, floor + " " + g.name + " missing character animator");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReadmeScreenshots_Capture()
+        {
+            System.IO.Directory.CreateDirectory("Temp/ReadmeShots");
+
+            // Menu
+            yield return SceneManager.LoadSceneAsync("MenuBuilding", LoadSceneMode.Single);
+            for (int i = 0; i < 30; i++) yield return null;
+            ScreenCapture.CaptureScreenshot("Temp/ReadmeShots/menu.png");
+            for (int i = 0; i < 30; i++) yield return null;
+
+            // Floor1 thief view (guards patrolling, FOV cones visible)
+            yield return SceneManager.LoadSceneAsync("Floor1", LoadSceneMode.Single);
+            for (int i = 0; i < 270; i++) yield return null; // ~4.5s of patrol
+            ScreenCapture.CaptureScreenshot("Temp/ReadmeShots/floor1_thief.png");
+            for (int i = 0; i < 30; i++) yield return null;
+
+            // Mole admin view
+            var managers = ByTypeName("PlayerManager");
+            if (managers.Count > 0)
+                managers[0].GetType().GetMethod("TryTabSwitch").Invoke(managers[0], null);
+            for (int i = 0; i < 60; i++) yield return null;
+            ScreenCapture.CaptureScreenshot("Temp/ReadmeShots/floor1_mole.png");
+            for (int i = 0; i < 30; i++) yield return null;
+
+            // Late floor
+            yield return SceneManager.LoadSceneAsync("Floor5", LoadSceneMode.Single);
+            for (int i = 0; i < 180; i++) yield return null;
+            ScreenCapture.CaptureScreenshot("Temp/ReadmeShots/floor5.png");
+            for (int i = 0; i < 30; i++) yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator GuardAI_Floor1_Gates()
         {
             yield return SceneManager.LoadSceneAsync("Floor1", LoadSceneMode.Single);

@@ -30,3 +30,13 @@
   chase tracking, raycast FOV vision meshes.
 - Shell: pause menu, settings, floor intro cards, Floor 1 tutorial hints, alarm feedback.
 - Tuning: per-floor suspicion fill time, camera sweep speed, malfunctioning camera counts.
+
+## Post-jam upgrade notes (v1.2)
+
+- Tab character switching implemented natively (previously only the Change button worked;
+  the stale-managers bug that broke switching after floor restarts is fixed).
+- All menus/HUD restyled with the Kenney UI Pack (CC0); the mole-view room buttons are
+  now compact visible buttons instead of overlapping invisible full-screen zones.
+- Thief and guards use animated 4-direction Kenney RPG Urban characters (guards: dark
+  suit; thief: blue-tinted operative).
+- README screenshots re-captured from live gameplay.
