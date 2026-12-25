@@ -24,6 +24,8 @@ namespace TheMole.UI
                 label = GetComponent<TMP_Text>();
             if (trustBar is null)
                 trustBar = GetComponentInChildren<UnityEngine.UI.Image>();
+            if (trustBar is not null)
+                trustBar.type = UnityEngine.UI.Image.Type.Filled; // fillAmount is a no-op otherwise
         }
 
         private void Update()

@@ -34,23 +34,32 @@ namespace TheMole.Managers
         /// <summary>Fired when alarm state changes. Subscribers receive the new state.</summary>
         public event Action<AlarmState> OnAlarmChanged;
 
-        /// <summary>Alarm positions raised in the last 5 seconds. Guards respond nearest-first.</summary>
+        /// <summary>Alarm positions raised since the last reset. Guards respond nearest-first.</summary>
         public IReadOnlyList<Vector2> ActiveAlarmPositions
         {
             get
             {
-                var positions = new List<Vector2>();
-                foreach (var (pos, raisedAt) in _activeAlarms)
-                    if (Time.time - raisedAt <= 5f)
-                        positions.Add(pos);
+                var positions = new List<Vector2>(_activeAlarms.Count);
+                foreach (var (pos, _) in _activeAlarms)
+                    positions.Add(pos);
                 return positions;
             }
         }
 
         private void Awake()
         {
-            if (Instance is null) Instance = this;
-            else Destroy(gameObject);
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
         }
 
         /// <summary>
@@ -63,11 +72,12 @@ namespace TheMole.Managers
             CurrentState = AlarmState.Active;
             _activeAlarms.Add((worldPosition, Time.time));
             OnAlarmChanged?.Invoke(CurrentState);
-            AudioManager.Instance.playSFX("Alarm");
+            AudioManager.Instance?.playSFX("Alarm");
 
             _dispatchedGuards.Clear();
             foreach (GuardAI guard in FindObjectsByType<GuardAI>(FindObjectsSortMode.None))
             {
+                if (!guard.enabled) continue; // e.g. knocked out — cannot respond
                 _dispatchedGuards.Add(guard);
                 guard.RespondToAlarm(worldPosition, guardSearchDuration);
             }

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TheMole.Managers;
 
 namespace TheMole.UI
 {
@@ -29,6 +30,8 @@ namespace TheMole.UI
 
         public void TogglePause()
         {
+            // Game-over/complete menus own timeScale while open — Esc must not resume behind them.
+            if (GameManager.Instance != null && GameManager.Instance.IsEndStateOpen) return;
             if (IsPaused) Resume();
             else Pause();
         }
@@ -79,6 +82,8 @@ namespace TheMole.UI
             MakeButton(_canvasRoot.transform, "Restart Floor", new Vector2(0, 40), () =>
             {
                 Time.timeScale = 1f;
+                AlarmManager.Instance?.ResetAlarm();
+                TrustManager.Instance?.ResetTrust();
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             });
             MakeButton(_canvasRoot.transform, "Main Menu", new Vector2(0, -40), () =>

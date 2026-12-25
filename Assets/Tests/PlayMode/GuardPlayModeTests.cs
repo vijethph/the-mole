@@ -97,6 +97,37 @@ namespace TheMole.PlayModeTests
                 .GetValue(guards[0]);
             Assert.That(maxVert, Is.LessThanOrEqualTo(visionRange + 0.01f), "cone vertex beyond vision range — not wall-clipped");
 
+            // Cone CENTRE must point along the guard's facing (transform.up), not rotated away.
+            // Per-guard minimum: a single coincidentally-aligned guard must not mask the bug.
+            float minAlign = float.MaxValue;
+            int alignSamples = 0;
+            foreach (var g in guards)
+            {
+                var child = g.transform.Find("FOVCone");
+                var filter2 = child.GetComponent<MeshFilter>();
+                if (filter2 == null || filter2.sharedMesh == null) continue;
+                Component fovComp = null;
+                foreach (var c in child.GetComponents<Component>())
+                    if (c.GetType().Name == "FovMeshRenderer") fovComp = c;
+                if (fovComp == null) continue;
+                int seg = (int)fovComp.GetType()
+                    .GetField("segments", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .GetValue(fovComp);
+                var verts = filter2.sharedMesh.vertices;
+                int centreIdx = seg / 2 + 1;
+                if (centreIdx >= verts.Length) continue;
+                var centreLocal = verts[centreIdx];
+                if (centreLocal.magnitude < 0.2f) continue;
+                Vector3 worldDir = child.TransformPoint(centreLocal) - g.transform.position;
+                worldDir.z = 0f;
+                if (worldDir.sqrMagnitude < 0.001f) continue;
+                float align = Vector3.Dot(worldDir.normalized, g.transform.up);
+                minAlign = Mathf.Min(minAlign, align);
+                alignSamples++;
+            }
+            Assert.That(alignSamples, Is.GreaterThanOrEqualTo(2), "need at least 2 alignment samples");
+            Assert.That(minAlign, Is.GreaterThan(0.85f), "FOV cone centre misaligned with guard facing (min=" + minAlign + ")");
+
             // --- Pause menu toggles time scale ---
             var pauseMenus = ByTypeName("PauseMenu");
             Assert.IsTrue(pauseMenus.Count > 0, "PauseMenu missing in Floor1");
@@ -138,7 +169,7 @@ namespace TheMole.PlayModeTests
                 yield return null;
             }
             bool allArrived = arrivedGuards.Count == guards.Count;
-            Assert.IsTrue(allArrived, "not all guards converged near the alarm within 15s; alarm=" + alarmPos +
+            Assert.IsTrue(allArrived, "not all guards converged near the alarm within 45s; alarm=" + alarmPos +
                 " states=" + string.Join(" | ", guards.ConvertAll(g =>
                     g.name + " d=" + Vector2.Distance(g.transform.position, alarmPos).ToString("0.0") +
                     " rem=" + g.GetComponent<NavMeshAgent>().remainingDistance.ToString("0.0") +

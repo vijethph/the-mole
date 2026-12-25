@@ -63,10 +63,13 @@ public class AudioManager : MonoBehaviour
 
     public void changeMusicVolume(float newVolume)
     {
-        musicSource.volume = newVolume * (_musicDucked ? 0.4f : 1f);
+        _baseMusicVolume = newVolume;
+        if (musicSource != null)
+            musicSource.volume = newVolume * (_musicDucked ? 0.4f : 1f);
     }
 
     private bool _musicDucked;
+    private float _baseMusicVolume = 1f;
 
     /// <summary>Ducks music while an alarm is active (called by AlarmFeedback).</summary>
     public void SetMusicDuck(bool ducked)
@@ -74,14 +77,13 @@ public class AudioManager : MonoBehaviour
         if (_musicDucked == ducked) return;
         _musicDucked = ducked;
         if (musicSource != null)
-            musicSource.volume = musicSource.volume * (ducked ? 0.4f : 2.5f);
-        // Note: changeMusicVolume applies the same factor, keeping levels consistent.
+            musicSource.volume = _baseMusicVolume * (ducked ? 0.4f : 1f);
     }
 
 
     public float getMusicVolume()
     {
-        return musicSource.volume;
+        return _baseMusicVolume;
     }
 
     public float getSFXVolume()

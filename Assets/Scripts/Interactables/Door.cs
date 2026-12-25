@@ -39,7 +39,7 @@ namespace TheMole.Interactables
             if (isLocked) return;
 
             _isOpen = !_isOpen;
-            _physicsCollider.enabled = !_isOpen;  // disable collision when open
+            if (_physicsCollider is not null) _physicsCollider.enabled = !_isOpen;  // disable collision when open
 
             if (_spriteRenderer is not null)
                 _spriteRenderer.sprite = _isOpen ? openSprite : closedSprite;

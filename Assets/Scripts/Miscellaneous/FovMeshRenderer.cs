@@ -63,17 +63,21 @@ namespace TheMole.Miscellaneous
             EnsureMesh();
 
             float half = angleDegrees * 0.5f;
-            float facingAngle = Mathf.Atan2(facingDirection.y, facingDirection.x) * Mathf.Rad2Deg;
+            // Vertices live in this object's local space; convert the world facing
+            // direction into local space so the fan centre aligns with the owner.
+            Vector3 localFacing = transform.InverseTransformDirection(new Vector3(facingDirection.x, facingDirection.y, 0f));
+            float facingAngle = Mathf.Atan2(localFacing.y, localFacing.x) * Mathf.Rad2Deg;
             _vertices[0] = Vector3.zero;
             for (int i = 0; i <= segments; i++)
             {
-                float a = facingAngle - 90f - half + (angleDegrees * i / segments);
+                float a = facingAngle - half + (angleDegrees * i / segments);
                 float rad = a * Mathf.Deg2Rad;
-                var dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                var localDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                var worldDir = transform.TransformDirection(new Vector3(localDir.x, localDir.y, 0f));
                 float dist = range;
-                var hit = Physics2D.Raycast(origin, dir, range, obstacleLayer);
+                var hit = Physics2D.Raycast(origin, new Vector2(worldDir.x, worldDir.y).normalized, range, obstacleLayer);
                 if (hit.collider != null) dist = hit.distance;
-                _vertices[i + 1] = new Vector3(dir.x * dist, dir.y * dist, 0f);
+                _vertices[i + 1] = new Vector3(localDir.x * dist, localDir.y * dist, 0f);
             }
             _mesh.vertices = _vertices;
             _mesh.RecalculateBounds();

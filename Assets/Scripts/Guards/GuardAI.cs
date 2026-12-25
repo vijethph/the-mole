@@ -64,6 +64,7 @@ namespace TheMole.Guards
         private bool _hasDestination;
         private Vector2 _currentDestination;
         private float _invalidPathTime;
+        private float _stuckTime;
 
         // FOV cone (child named "FOVCone"): raycast mesh if present, else sprite tint.
         private SpriteRenderer _fovRenderer;
@@ -109,6 +110,14 @@ namespace TheMole.Guards
             // component that would otherwise keep walking the guard's corpse along.
             if (_agent != null)
                 _agent.isStopped = true;
+
+            // If we were dispatched to an alarm, report completion so the alarm
+            // can reset instead of waiting for the watchdog.
+            if (_state == State.AlarmResponse && !_alarmNotified && AlarmManager.Instance != null)
+            {
+                _alarmNotified = true;
+                AlarmManager.Instance.NotifyGuardSearchComplete(this);
+            }
         }
 
         private void FixedUpdate()
@@ -185,6 +194,10 @@ namespace TheMole.Guards
         /// </summary>
         public void OrderInvestigate(Vector2 targetPosition)
         {
+            // An alarm response or active chase takes precedence; the mole's order
+            // is dropped rather than stomping the guard mid-response (which would
+            // strand its alarm completion report).
+            if (_state == State.AlarmResponse || _state == State.ChaseThief) return;
             _investigateTarget = targetPosition;
             _investigateTimer = investigateDuration;
             _hasDestination = false;
@@ -335,6 +348,10 @@ namespace TheMole.Guards
         {
             if (_agent is null) return;
 
+            if (!_agent.isOnNavMesh &&
+                NavMesh.SamplePosition(transform.position, out NavMeshHit selfHit, 2f, NavMesh.AllAreas))
+                _agent.Warp(selfHit.position);
+
             _agent.isStopped = false;
             _agent.speed = speed;
 
@@ -367,6 +384,24 @@ namespace TheMole.Guards
                 return _invalidPathTime > 1.5f;
             }
             _invalidPathTime = 0f;
+
+            // Physically blocked (locked door panel, sealed doorway): path is still
+            // PathComplete but the agent makes no progress. Treat sustained stall
+            // as arrival so states advance instead of grinding forever.
+            if (_agent.remainingDistance > 1f && _agent.velocity.magnitude < 0.05f)
+            {
+                _stuckTime += Time.fixedDeltaTime;
+                if (_stuckTime > 2f)
+                {
+                    _stuckTime = 0f;
+                    return true;
+                }
+            }
+            else
+            {
+                _stuckTime = 0f;
+            }
+
             return _agent.remainingDistance <= _agent.stoppingDistance + 0.05f
                 || Vector2.Distance(transform.position, destination) < waypointThreshold;
         }
