@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using TheMole.Interactables;
 using TheMole.Managers;
+using TheMole.Miscellaneous;
 using TheMole.Player;
 
 namespace TheMole.Guards
@@ -62,9 +63,11 @@ namespace TheMole.Guards
 
         private bool _hasDestination;
         private Vector2 _currentDestination;
+        private float _invalidPathTime;
 
-        // FOV cone renderer (child named "FOVCone")
+        // FOV cone (child named "FOVCone"): raycast mesh if present, else sprite tint.
         private SpriteRenderer _fovRenderer;
+        private FovMeshRenderer _fovMesh;
 
         // Colour palette for the FOV cone — easily tweak alpha/hue from one place.
         private static readonly Color FovColorPatrol = new Color(1.00f, 0.90f, 0.00f, 0.31f); // yellow
@@ -86,10 +89,16 @@ namespace TheMole.Guards
             _agent.updateUpAxis = false;
             _suspicion = new SuspicionMeter(suspicionFillTime, suspicionDecayRate);
 
-            // Cache the FOVCone SpriteRenderer from the child named "FOVCone".
+            // Cache the FOVCone child ("FOVCone"): prefer the raycast-clipped mesh renderer.
             Transform fovTransform = transform.Find("FOVCone");
             if (fovTransform is not null)
-                _fovRenderer = fovTransform.GetComponent<SpriteRenderer>();
+            {
+                _fovMesh = fovTransform.GetComponent<FovMeshRenderer>();
+                if (_fovMesh is not null)
+                    _fovMesh.Configure(visionRange, visionAngle, obstacleLayer);
+                else
+                    _fovRenderer = fovTransform.GetComponent<SpriteRenderer>();
+            }
 
             SetFovColour(FovColorPatrol);
         }
@@ -117,6 +126,7 @@ namespace TheMole.Guards
             }
 
             UpdateFovColour();
+            _fovMesh?.BuildFor(transform.position, transform.up);
             TryOpenNearbyDoors();
 
             switch (_state)
@@ -150,7 +160,9 @@ namespace TheMole.Guards
         {
             _state = State.Idle;
             yield return new WaitForSeconds(Random.Range(idleJitterMin, idleJitterMax));
-            _state = State.Patrolling;
+            // An alarm/investigate may have diverted the guard meanwhile — don't stomp it.
+            if (_state == State.Idle)
+                _state = State.Patrolling;
         }
 
         private void Investigate()
@@ -332,9 +344,14 @@ namespace TheMole.Guards
 
             if (!_hasDestination || Vector2.Distance(_currentDestination, target) > 0.4f)
             {
+                // Snap to the mesh so off-mesh destinations (e.g. alarm point inside a
+                // trigger) still produce a valid path instead of PathInvalid.
+                if (NavMesh.SamplePosition(target, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                    target = hit.position;
                 _agent.SetDestination(target);
                 _currentDestination = target;
                 _hasDestination = true;
+                _invalidPathTime = 0f;
             }
         }
 
@@ -343,7 +360,13 @@ namespace TheMole.Guards
             if (_agent is null)
                 return Vector2.Distance(transform.position, destination) < waypointThreshold;
             if (_agent.pathPending) return false;
-            if (_agent.pathStatus == NavMeshPathStatus.PathInvalid) return true;
+            if (_agent.pathStatus == NavMeshPathStatus.PathInvalid)
+            {
+                // Transient invalid paths happen mid-repath; only give up when sustained.
+                _invalidPathTime += Time.fixedDeltaTime;
+                return _invalidPathTime > 1.5f;
+            }
+            _invalidPathTime = 0f;
             return _agent.remainingDistance <= _agent.stoppingDistance + 0.05f
                 || Vector2.Distance(transform.position, destination) < waypointThreshold;
         }
@@ -436,7 +459,9 @@ namespace TheMole.Guards
         /// </summary>
         private void SetFovColour(Color colour)
         {
-            if (_fovRenderer is not null)
+            if (_fovMesh is not null)
+                _fovMesh.SetColour(colour);
+            else if (_fovRenderer is not null)
                 _fovRenderer.color = colour;
         }
 

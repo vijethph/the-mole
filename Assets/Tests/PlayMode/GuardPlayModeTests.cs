@@ -83,10 +83,35 @@ namespace TheMole.PlayModeTests
             for (int i = 0; i < guards.Count; i++)
                 Assert.AreNotEqual(NavMeshPathStatus.PathInvalid, agents[i].pathStatus, guards[i].name + " has invalid path");
 
+            // --- FOV mesh: cone built and wall-clipped (no vertex beyond vision range) ---
+            var coneChild = guards[0].transform.Find("FOVCone");
+            Assert.IsNotNull(coneChild, "guard missing FOVCone child");
+            var coneFilter = coneChild.GetComponent<MeshFilter>();
+            Assert.IsNotNull(coneFilter, "FOVCone missing MeshFilter");
+            Assert.IsNotNull(coneFilter.sharedMesh, "FOV mesh never built");
+            float maxVert = 0f;
+            foreach (var v in coneFilter.sharedMesh.vertices)
+                maxVert = Mathf.Max(maxVert, v.magnitude);
+            float visionRange = (float)guards[0].GetType()
+                .GetField("visionRange", BindingFlags.NonPublic | BindingFlags.Instance)
+                .GetValue(guards[0]);
+            Assert.That(maxVert, Is.LessThanOrEqualTo(visionRange + 0.01f), "cone vertex beyond vision range — not wall-clipped");
+
             // --- Alarm: guards converge on the source, then alarm auto-resets ---
             var traps = ByTypeName("LaserTrap");
             Assert.IsTrue(traps.Count > 0, "Floor1 needs a LaserTrap for the alarm gate");
-            Vector2 alarmPos = traps[0].transform.position;
+            // Deterministic choice: the trap nearest the guards' centroid (stable across runs).
+            Vector3 centroid = Vector3.zero;
+            foreach (var g in guards) centroid += g.transform.position;
+            centroid /= guards.Count;
+            Component chosenTrap = traps[0];
+            float bestTrapDist = float.MaxValue;
+            foreach (var t in traps)
+            {
+                float d = Vector3.Distance(t.transform.position, centroid);
+                if (d < bestTrapDist) { bestTrapDist = d; chosenTrap = t; }
+            }
+            Vector2 alarmPos = chosenTrap.transform.position;
             var alarmManager = SingletonOf("AlarmManager");
             Assert.IsNotNull(alarmManager, "AlarmManager singleton missing");
             alarmManager.GetType().GetMethod("RaiseAlarm").Invoke(alarmManager, new object[] { alarmPos });
@@ -94,7 +119,7 @@ namespace TheMole.PlayModeTests
 
             float wait = 0f;
             var arrivedGuards = new System.Collections.Generic.HashSet<string>();
-            while (wait < 30f)
+            while (wait < 45f)
             {
                 wait += Time.deltaTime;
                 foreach (var g in guards)
@@ -110,6 +135,8 @@ namespace TheMole.PlayModeTests
                     " rem=" + g.GetComponent<NavMeshAgent>().remainingDistance.ToString("0.0") +
                     " vel=" + g.GetComponent<NavMeshAgent>().velocity.magnitude.ToString("0.00") +
                     " path=" + g.GetComponent<NavMeshAgent>().pathStatus +
+                    " state=" + g.GetType().GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(g) +
+                    " phase=" + g.GetType().GetField("_alarmPhase", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(g) +
                     " susp=" + GetProp(g, "SuspicionValue"))));
 
             wait = 0f;

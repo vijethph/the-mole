@@ -3429,6 +3429,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   guardSearchDuration: 3
+  alarmWatchdogSeconds: 25
 --- !u!4 &394189025
 Transform:
   m_ObjectHideFlags: 0
@@ -3883,6 +3884,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0f1174474345f5479c03e36bb576fd7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  completeMenu: {fileID: 0}
+  gameOverMenu: {fileID: 0}
+  floorSceneOrder:
+  - Floor1
+  - Floor2
+  - Floor3
+  - Floor4
+  - Floor5
+  gameCompleteSceneName: GameComplete
 --- !u!4 &570736093
 Transform:
   m_ObjectHideFlags: 0
@@ -4415,6 +4425,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  playerManager: {fileID: 0}
 --- !u!114 &755257632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7817,8 +7828,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   associatedMoleObjects:
   - {fileID: 704547342}
+  moleGlobalLightIntensity: 0.25
   cameraDisableDuration: 10
-  lightDisableDuration: 10
   orderGuardTargetOffset: {x: 0, y: 0}
   _roomsManager: {fileID: 0}
 --- !u!4 &2113380070

@@ -32,18 +32,28 @@ namespace TheMole.Miscellaneous
         [SerializeField] private LayerMask playerLayer;   // assign "Player" layer
         [SerializeField] private LayerMask obstacleLayer; // assign "Walls" layer (cameras ignore partitions)
 
+        private FovMeshRenderer _fovMesh;
+
         void Start()
         {
             freeform = GetComponentInChildren<Light2D>();
             _currentAngle = 0;
             _baseAngle = transform.eulerAngles.z;
             SetupConeLight();
+
+            _fovMesh = GetComponentInChildren<FovMeshRenderer>();
+            if (_fovMesh != null)
+            {
+                _fovMesh.Configure(size, coneAngle, obstacleLayer);
+                _fovMesh.SetColour(new Color(1f, 0.95f, 0.6f, 0.22f));
+            }
         }
 
         private void Update()
         {
             if (_isDisabled) return;
             SweepRotation();
+            _fovMesh?.BuildFor(transform.position, transform.up);
             CheckForThief();
         }
 
@@ -113,11 +123,13 @@ namespace TheMole.Miscellaneous
             // Hide the URP light cone visually.
             var light = GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>();
             if (light is not null) light.enabled = false;
+            _fovMesh?.SetVisible(false);
 
             yield return new WaitForSeconds(duration);
 
             _isDisabled = false;
             if (light is not null) light.enabled = true;
+            _fovMesh?.SetVisible(true);
         }
 
         void SetupConeLight()
