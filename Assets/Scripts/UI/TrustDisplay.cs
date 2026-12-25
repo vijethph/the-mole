@@ -23,7 +23,13 @@ namespace TheMole.UI
             if (label is null)
                 label = GetComponent<TMP_Text>();
             if (trustBar is null)
-                trustBar = GetComponentInChildren<UnityEngine.UI.Image>();
+            {
+                // Prefer the child explicitly named "Fill" so a background image
+                // sibling doesn't get mistaken for the fill bar.
+                var fill = transform.Find("Fill");
+                trustBar = (fill != null ? fill.GetComponent<UnityEngine.UI.Image>() : null)
+                    ?? GetComponentInChildren<UnityEngine.UI.Image>();
+            }
             if (trustBar is not null)
                 trustBar.type = UnityEngine.UI.Image.Type.Filled; // fillAmount is a no-op otherwise
         }

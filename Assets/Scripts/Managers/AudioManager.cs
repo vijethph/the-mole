@@ -24,8 +24,15 @@ public class AudioManager : MonoBehaviour
         }
         Instance = this;
 
-        GameObject persistentRoot = transform.root.gameObject;
-        DontDestroyOnLoad(persistentRoot);
+        // Persist ONLY the audio manager (music continuity). Marking the whole
+        // Managers root DontDestroyOnLoad left a stale PlayerManager/Mole alive
+        // across scene loads, which broke character switching after floor restarts.
+        // MusicSource/SFXSource are authored as siblings under the Managers root,
+        // so bring them along before that root dies with the scene.
+        if (musicSource != null) musicSource.transform.SetParent(transform, false);
+        if (sfxSource != null) sfxSource.transform.SetParent(transform, false);
+        transform.SetParent(null); // DontDestroyOnLoad requires a root object
+        DontDestroyOnLoad(gameObject);
     }
 
 

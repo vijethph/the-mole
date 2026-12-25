@@ -31,7 +31,15 @@ namespace TheMole.Player
         public override void setUp()
         {
             base.setUp();
-            associatedMoleObjects.ForEach(x => x.SetActive(true));
+            // Unity fake-null: a destroyed UI object (e.g. a self-destructing intro
+            // card) must not abort the whole activation pass.
+            foreach (GameObject obj in associatedMoleObjects)
+            {
+                if (obj == null)
+                    continue;
+
+                obj.SetActive(true);
+            }
             roomsManager.setRoom(roomsManager.GetCurrentRoom());
             Debug.Log("Entering Mole Setup");
         }
@@ -41,7 +49,7 @@ namespace TheMole.Player
 
             foreach (GameObject obj in associatedMoleObjects)
             {
-                if (obj is null)
+                if (obj == null)
                     continue;
 
                 if (obj.GetComponentInChildren<ButtonChangeCharacter>(true) is not null)

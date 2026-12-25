@@ -13,6 +13,11 @@ namespace TheMole.UI
     {
         public bool IsPaused { get; private set; }
 
+        // Kenney UI pack sprites (Resources/UI) — null-safe fallback to flat colours.
+        private static Sprite ButtonSprite => Resources.Load<Sprite>("UI/ui_button_grey");
+        private static Sprite SliderBgSprite => Resources.Load<Sprite>("UI/ui_slider_bg");
+        private static Sprite SliderHandleSprite => Resources.Load<Sprite>("UI/ui_slider_handle");
+
         private CanvasGroup _group;
         private GameObject _canvasRoot;
 
@@ -134,7 +139,7 @@ namespace TheMole.UI
             var go = new GameObject("Button_" + text);
             go.transform.SetParent(parent, false);
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.16f, 0.2f, 0.28f, 0.95f);
+            ApplyButtonSkin(img);
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
@@ -168,7 +173,8 @@ namespace TheMole.UI
             var bgGo = new GameObject("Background");
             bgGo.transform.SetParent(go.transform, false);
             var bg = bgGo.AddComponent<Image>();
-            bg.color = new Color(0.3f, 0.3f, 0.35f);
+            ApplySliderBgSkin(bg);
+            bg.color = new Color(1f, 1f, 1f, 0.35f);
             var brt = bgGo.GetComponent<RectTransform>();
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
 
@@ -182,6 +188,7 @@ namespace TheMole.UI
             var handleGo = new GameObject("Handle");
             handleGo.transform.SetParent(go.transform, false);
             var handleImg = handleGo.AddComponent<Image>();
+            if (SliderHandleSprite != null) handleImg.sprite = SliderHandleSprite;
             handleImg.color = Color.white;
             var hrt = handleGo.GetComponent<RectTransform>();
             hrt.sizeDelta = new Vector2(24, 24);
@@ -194,6 +201,29 @@ namespace TheMole.UI
             slider.maxValue = 1f;
             slider.value = Mathf.Clamp01(getValue());
             slider.onValueChanged.AddListener(onChange);
+        }
+
+        private static void ApplyButtonSkin(Image img)
+        {
+            if (ButtonSprite != null)
+            {
+                img.sprite = ButtonSprite;
+                img.type = Image.Type.Sliced;
+                img.color = Color.white;
+            }
+            else
+            {
+                img.color = new Color(0.16f, 0.2f, 0.28f, 0.95f);
+            }
+        }
+
+        private static void ApplySliderBgSkin(Image img)
+        {
+            if (SliderBgSprite != null)
+            {
+                img.sprite = SliderBgSprite;
+                img.type = Image.Type.Sliced;
+            }
         }
     }
 }
